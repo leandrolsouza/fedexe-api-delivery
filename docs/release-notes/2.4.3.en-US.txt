@@ -1,0 +1,3 @@
+The Windows window now appears after the interface renders. If the workspace is still loading, the app shows its loading state.
+
+Ctrl+F opens search in the focused script editor or response pane. Response search highlights matches across the entire preview, shows the total, and lets you move between matches. Ctrl+K keeps opening workspace search.

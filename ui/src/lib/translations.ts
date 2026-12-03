@@ -3,6 +3,17 @@ import type { messages } from './messages';
 type Translation = Record<'es' | 'fr' | 'de', string>;
 
 export const translations: Record<keyof typeof messages, Translation> = {
+  'Buscar na resposta': {
+    es: 'Buscar en la respuesta',
+    fr: 'Rechercher dans la réponse',
+    de: 'In Antwort suchen',
+  },
+  'Buscar na resposta ou no script': {
+    es: 'Buscar en la respuesta o el script',
+    fr: 'Rechercher dans la réponse ou le script',
+    de: 'In Antwort oder Skript suchen',
+  },
+  'Ocorrências: {0}': { es: 'Coincidencias: {0}', fr: 'Occurrences : {0}', de: 'Treffer: {0}' },
   Configurações: { es: 'Configuración', fr: 'Paramètres', de: 'Einstellungen' },
   'Configurações do aplicativo': {
     es: 'Configuración de la aplicación',

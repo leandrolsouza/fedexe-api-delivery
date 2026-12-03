@@ -441,7 +441,13 @@ export function App() {
     }
   }
 
-  if (!initial) return <p role="status">{t('Carregando workspace…')}</p>;
+  if (!initial) {
+    return (
+      <main className="workspace-startup">
+        <p role="status">{t('Carregando workspace…')}</p>
+      </main>
+    );
+  }
   return (
     <WorkspaceApp
       key={initial.workspaceId}
@@ -815,7 +821,7 @@ function WorkspaceApp({
     return () => media.removeEventListener('change', apply);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.palette = palette;
   }, [palette, theme]);
@@ -3763,6 +3769,7 @@ function WorkspaceApp({
         <div className="shortcut-list">
           {[
             { label: t('Buscar em todo o workspace'), keys: ['Ctrl', 'K'] },
+            { label: t('Buscar na resposta ou no script'), keys: ['Ctrl', 'F'] },
             { label: t('Enviar requisição'), keys: ['Ctrl', 'Enter'] },
             { label: t('Salvar requisição'), keys: ['Ctrl', 'S'] },
             { label: t('Nova requisição'), keys: ['Ctrl', native ? 'N / T' : 'N'] },

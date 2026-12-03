@@ -1799,6 +1799,66 @@ kbd {
   overflow: auto;
   outline-offset: -3px;
 }
+.workspace-startup {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  color: var(--secondary);
+}
+.response-code .cm-editor {
+  min-height: 190px;
+  max-height: 480px;
+  background: var(--surface);
+}
+.response-code .cm-scroller {
+  font-family: 'IBM Plex Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.9;
+}
+.response-code .cm-gutters {
+  padding-inline: 9px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 0;
+}
+.response-code .tok-propertyName {
+  color: var(--syntax-key);
+}
+.response-code .tok-string {
+  color: var(--syntax-string);
+}
+.response-code :is(.tok-number, .tok-bool, .tok-null, .tok-atom) {
+  color: var(--syntax-boolean);
+}
+.response-code .cm-panels {
+  background: var(--surface-muted);
+  color: var(--text);
+  border-color: var(--border);
+}
+.response-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+}
+.response-search .input {
+  min-width: 0;
+  width: min(230px, 100%);
+}
+.response-search [role='status'] {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.response-search .inline-icon {
+  flex-shrink: 0;
+}
+.response-code .cm-editor .cm-searchMatch {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.response-code .cm-editor .cm-searchMatch-selected {
+  outline: 1px solid var(--accent);
+}
 .multipart-editor,
 .multipart-row,
 .body-file-picker {

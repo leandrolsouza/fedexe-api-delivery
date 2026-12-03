@@ -1,5 +1,15 @@
 import type { KeyboardEvent } from 'react';
 
+export function isFindShortcut(event: globalThis.KeyboardEvent) {
+  return (
+    (event.ctrlKey || event.metaKey) &&
+    !event.altKey &&
+    !event.shiftKey &&
+    !event.isComposing &&
+    event.key.toLowerCase() === 'f'
+  );
+}
+
 export function navigateTabs(event: KeyboardEvent<HTMLElement>) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
   const tabs = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];

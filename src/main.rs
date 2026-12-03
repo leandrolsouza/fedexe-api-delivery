@@ -3,6 +3,8 @@
 #[cfg(windows)]
 mod credentials;
 #[cfg(windows)]
+mod desktop;
+#[cfg(windows)]
 mod drive;
 mod local_ai;
 #[cfg(windows)]
@@ -17,11 +19,25 @@ use std::{
     fs::File,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
 use tauri::State;
 use tokio::sync::oneshot;
+
+#[derive(Default)]
+struct WindowReady(AtomicBool);
+
+#[tauri::command]
+fn show_main_window(
+    window: tauri::WebviewWindow,
+    ready: State<'_, WindowReady>,
+) -> Result<(), String> {
+    window.show().map_err(|error| error.to_string())?;
+    let _ = window.set_focus();
+    ready.0.store(true, Ordering::Relaxed);
+    Ok(())
+}
 
 struct App {
     client: http::Clients,
@@ -352,7 +368,8 @@ fn main() {
                     button_state: MouseButtonState::Up,
                     ..
                 }
-            ) && let Some(window) = app.get_webview_window("main")
+            ) && app.state::<WindowReady>().0.load(Ordering::Relaxed)
+                && let Some(window) = app.get_webview_window("main")
             {
                 let _ = window.show();
                 let _ = window.unminimize();
@@ -360,7 +377,15 @@ fn main() {
             }
         });
     builder
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .manage(WindowReady::default())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        - tauri_plugin_window_state::StateFlags::VISIBLE,
+                )
+                .build(),
+        )
         .setup(|app| {
             #[cfg(windows)]
             {
@@ -368,6 +393,7 @@ fn main() {
                 if let Some(window) = app.get_webview_window("main") {
                     // Mica is optional: unsupported Windows versions keep the solid fallback.
                     let _ = window_vibrancy::apply_mica(&window, Some(false));
+                    desktop::disable_browser_find(&window);
                 }
             }
             #[cfg(not(windows))]
@@ -382,6 +408,7 @@ fn main() {
             next_body: AtomicU64::new(0),
         })
         .invoke_handler(tauri::generate_handler![
+            show_main_window,
             send,
             clear_session_cookies,
             reset_runner_cookies,

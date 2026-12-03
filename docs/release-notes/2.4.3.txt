@@ -1,0 +1,3 @@
+A janela do Windows agora aparece depois que a interface é renderizada. Se o workspace ainda estiver carregando, o app mostra esse estado.
+
+Ctrl+F abre a busca no editor de scripts ou no painel de resposta em foco. A busca na resposta destaca as ocorrências em toda a prévia, mostra o total e permite navegar entre elas. Ctrl+K continua abrindo a busca global no workspace.

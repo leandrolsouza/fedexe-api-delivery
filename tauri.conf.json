@@ -1,6 +1,6 @@
 {
   "productName": "Fedexe API",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "identifier": "app.fedexe.api",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -19,6 +19,7 @@
         "minWidth": 680,
         "minHeight": 580,
         "decorations": false,
+        "visible": false,
         "backgroundColor": "#F8F9FC"
       }
     ],

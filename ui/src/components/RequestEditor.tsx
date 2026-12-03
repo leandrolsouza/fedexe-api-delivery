@@ -26,6 +26,7 @@ import {
   MoreHorizontal,
   Plus,
   Save,
+  Search,
   Send,
   Settings2,
   ShieldCheck,
@@ -63,11 +64,10 @@ import {
 } from '../lib/models';
 import { cn, download, formatBytes } from '../lib/utils';
 import { clearSessionCookies, native, normalizeError, saveResponseBody } from '../lib/transport';
-import { navigateTabs } from '../lib/keyboard';
+import { isFindShortcut, navigateTabs } from '../lib/keyboard';
 import { Button } from './ui/button';
 import { Dropdown } from './ui/dropdown';
 import { PairEditor } from './PairEditor';
-import { CodeViewer } from './CodeViewer';
 import type { ScriptResult } from '../lib/scripts';
 import { checkResponse, isJsonPointer, responseJson } from '../lib/response-tests';
 import { AuthFields, AuthType, authLabel } from './AuthFields';
@@ -77,6 +77,7 @@ export type RequestLayout = 'request' | 'split' | 'response';
 
 const ScriptEditor = lazy(() => import('./ScriptEditor'));
 const RequestBody = lazy(() => import('./RequestBody'));
+const ResponseBody = lazy(() => import('./ResponseBody'));
 export const minRequestShare = 25;
 export const maxRequestShare = 75;
 
@@ -230,6 +231,8 @@ export function RequestEditor({
   }, [tab, onTabChange]);
   const [urlInput, setUrlInput] = useState<string>();
   const [responseTab, setResponseTab] = useState('body');
+  const openResponseFind = useRef<(() => void) | null>(null);
+  const pendingResponseFind = useRef(false);
   const [format, setFormat] = useState('pretty');
   const [savingBody, setSavingBody] = useState(false);
   const [clearingCookies, setClearingCookies] = useState(false);
@@ -303,6 +306,13 @@ export function RequestEditor({
     if (format === 'pretty') responseText = JSON.stringify(parsed, null, 2);
   } catch {
     /* Non-JSON responses are displayed as plain text. */
+  }
+  function findInResponse() {
+    if (openResponseFind.current) openResponseFind.current();
+    else {
+      pendingResponseFind.current = true;
+      setResponseTab('body');
+    }
   }
   const copy = async (value: string) => {
     try {
@@ -997,7 +1007,23 @@ export function RequestEditor({
             }}
           />
         )}
-        <section className="response-panel" aria-label={t('Resposta HTTP')}>
+        <section
+          className="response-panel"
+          aria-label={t('Resposta HTTP')}
+          onKeyDown={(event) => {
+            if (
+              event.defaultPrevented ||
+              !isFindShortcut(event.nativeEvent) ||
+              layout === 'request' ||
+              busy ||
+              error ||
+              !responseText
+            )
+              return;
+            event.preventDefault();
+            findInResponse();
+          }}
+        >
           <div className="response-heading">
             <div className="response-heading-left">
               <h3>{t('Resposta')}</h3>
@@ -1152,6 +1178,18 @@ export function RequestEditor({
                   </div>
                   {responseTab === 'body' && (
                     <div className="format-select">
+                      {responseText && (
+                        <button
+                          type="button"
+                          className="inline-icon"
+                          aria-label={t('Buscar na resposta')}
+                          title={t('Buscar na resposta')}
+                          aria-keyshortcuts="Control+F"
+                          onClick={findInResponse}
+                        >
+                          <Search size={14} />
+                        </button>
+                      )}
                       <select
                         aria-label={t('Formato da resposta')}
                         value={format}
@@ -1182,12 +1220,16 @@ export function RequestEditor({
                 >
                   {responseTab === 'body' ? (
                     responseText ? (
-                      <CodeViewer
-                        key={`${request.id}-${formatNumber(response.duration_ms)}`}
-                        value={responseText}
-                        json={json}
-                        wrap={wrap}
-                      />
+                      <Suspense fallback={<p role="status">{t('Carregando editor…')}</p>}>
+                        <ResponseBody
+                          key={`${request.id}-${response.duration_ms}`}
+                          value={responseText}
+                          json={json}
+                          wrap={wrap}
+                          openFind={openResponseFind}
+                          pendingFind={pendingResponseFind}
+                        />
+                      </Suspense>
                     ) : (
                       <div className="small-empty">{t('A resposta não contém corpo.')}</div>
                     )

@@ -8,7 +8,7 @@ import { basicSetup, EditorView } from 'codemirror';
 import { Maximize2, Minimize2, Search } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { formatNumber, t, useLocale } from '../lib/i18n';
-import { navigateTabs } from '../lib/keyboard';
+import { isFindShortcut, navigateTabs } from '../lib/keyboard';
 import type { Scripts } from '../lib/scripts';
 
 const phases = [
@@ -160,9 +160,20 @@ export default function ScriptEditor({
   const editors = { before: beforeEditor, after: afterEditor };
   const id = useId();
   const expandLabel = t(expanded ? 'Reduzir editor' : 'Expandir editor');
+  function findInScript() {
+    const editor = editors[phase].current;
+    if (editor) openSearchPanel(editor);
+  }
 
   return (
-    <div className="script-editor">
+    <div
+      className="script-editor"
+      onKeyDown={(event) => {
+        if (event.defaultPrevented || !isFindShortcut(event.nativeEvent)) return;
+        event.preventDefault();
+        findInScript();
+      }}
+    >
       <p className="field-hint">
         {t('Os scripts da coleção rodam antes dos scripts da requisição em cada fase.')}
       </p>
@@ -193,10 +204,8 @@ export default function ScriptEditor({
             className="inline-icon"
             aria-label={t('Buscar no script')}
             title={t('Buscar no script')}
-            onClick={() => {
-              const editor = editors[phase].current;
-              if (editor) openSearchPanel(editor);
-            }}
+            aria-keyshortcuts="Control+F"
+            onClick={findInScript}
           >
             <Search size={15} />
           </button>

@@ -22,7 +22,7 @@ O [Style Guide do Fedexe API](STYLE-GUIDE.md) detalha a paleta, a tipografia, os
 - **Configurações do workspace:** **Configurar workspace** abre nome, Dados e backups e Padrões de requisição do workspace escolhido. Renomear atualiza a lista e o seletor. Configurar outro workspace primeiro o abre.
 - **Configurações do aplicativo:** a engrenagem abre Aparência, Temas, IA e Atualizações e sobre. Aparência e temas são compartilhados entre workspaces neste dispositivo; a primeira abertura migra as preferências do workspace atual. Os campos antigos continuam no JSON para compatibilidade, mas abrir outro workspace ou restaurar um backup preserva as preferências do aplicativo.
 - **Temas:** galeria com Fedexe Claro, Fedexe Escuro, GitHub Light, Ayu Light, Dracula e Catppuccin Mocha. Escolha um tema fixo em **Manual** ou configure os temas claro e escuro em **Seguir o sistema**.
-- **Produtividade:** busca global (`Ctrl+K`), envio (`Ctrl+Enter`), nova requisição (`Ctrl+N`), alternância do painel (`Ctrl+\`), geração de cURL com placeholders e guia rápido dentro do app.
+- **Produtividade:** busca global (`Ctrl+K`), busca na prévia da resposta ou no editor de script em foco (`Ctrl+F`), envio (`Ctrl+Enter`), nova requisição (`Ctrl+N`), alternância do painel (`Ctrl+\`), geração de cURL com placeholders e guia rápido dentro do app.
 
 ## Stack
 
