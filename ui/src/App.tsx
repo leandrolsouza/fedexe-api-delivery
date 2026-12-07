@@ -186,21 +186,47 @@ type EditDialog = {
 type ConfirmDialog = { title: string; description: string; label: string; action: () => void };
 const driveEnabled = native && import.meta.env.VITE_FEDEXE_GOOGLE_DRIVE === 'true';
 const editorPreferencesKey = 'fedexe.editor-layout.v1';
+const sidebarPreferenceKey = 'fedexe.collections-sidebar.v1';
 
-function loadEditorPreferences(): { layout: RequestLayout; requestShare: number } {
+function loadSidebarPreference() {
+  try {
+    return localStorage.getItem(sidebarPreferenceKey) === 'hidden';
+  } catch {
+    return false;
+  }
+}
+
+const shortNarrowEditor = '(max-width: 780px) and (max-height: 760px)';
+const defaultEditorPreferences = {
+  layout: 'split' as RequestLayout,
+  requestShare: 50,
+  narrowRequestShare: 40,
+};
+
+function validRequestShare(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= minRequestShare &&
+    value <= maxRequestShare
+  );
+}
+
+function loadEditorPreferences() {
   try {
     const saved = JSON.parse(localStorage.getItem(editorPreferencesKey) ?? 'null');
-    return {
+    const preferences: typeof defaultEditorPreferences = {
       layout: saved?.layout === 'request' || saved?.layout === 'response' ? saved.layout : 'split',
-      requestShare:
-        Number.isInteger(saved?.requestShare) &&
-        saved.requestShare >= minRequestShare &&
-        saved.requestShare <= maxRequestShare
-          ? saved.requestShare
-          : 50,
+      requestShare: validRequestShare(saved?.requestShare)
+        ? saved.requestShare
+        : defaultEditorPreferences.requestShare,
+      narrowRequestShare: validRequestShare(saved?.narrowRequestShare)
+        ? saved.narrowRequestShare
+        : defaultEditorPreferences.narrowRequestShare,
     };
+    return preferences;
   } catch {
-    return { layout: 'split', requestShare: 50 };
+    return defaultEditorPreferences;
   }
 }
 const navigationItems = [
@@ -543,26 +569,38 @@ function WorkspaceApp({
     if (!content) return;
     content.scrollTop = scrollPositions.current[view] ?? 0;
   }, [view]);
-  const [{ layout: requestLayout, requestShare }, setEditorPreferences] =
-    useState(loadEditorPreferences);
+  const [editorPreferences, setEditorPreferences] = useState(loadEditorPreferences);
+  const [smallEditorWindow, setSmallEditorWindow] = useState(
+    () => matchMedia(shortNarrowEditor).matches,
+  );
+  useEffect(() => {
+    const query = matchMedia(shortNarrowEditor);
+    const update = () => setSmallEditorWindow(query.matches);
+    query.addEventListener('change', update);
+    update();
+    return () => query.removeEventListener('change', update);
+  }, []);
+  const requestLayout = editorPreferences.layout;
+  const sharePreference =
+    workspace.settings.compact && smallEditorWindow ? 'narrowRequestShare' : 'requestShare';
+  const requestShare = editorPreferences[sharePreference];
   const setRequestLayout = (layout: RequestLayout) =>
     setEditorPreferences((current) =>
       layout === current.layout ? current : { ...current, layout },
     );
   const setRequestShare = (requestShare: number) =>
     setEditorPreferences((current) =>
-      requestShare === current.requestShare ? current : { ...current, requestShare },
+      requestShare === current[sharePreference]
+        ? current
+        : { ...current, [sharePreference]: requestShare },
     );
   useEffect(() => {
     try {
-      localStorage.setItem(
-        editorPreferencesKey,
-        JSON.stringify({ layout: requestLayout, requestShare }),
-      );
+      localStorage.setItem(editorPreferencesKey, JSON.stringify(editorPreferences));
     } catch {
       // The editor remains usable if browser storage is unavailable.
     }
-  }, [requestLayout, requestShare]);
+  }, [editorPreferences]);
   const firstCollection = workspace.collections[0];
   const firstRequest =
     firstCollection?.requests.find((r) => r.id === 'list-users') || firstCollection?.requests[0];
@@ -600,7 +638,14 @@ function WorkspaceApp({
   const [errors, setErrors] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [sendingId, setSendingId] = useState('');
-  const [sidebarHidden, setSidebarHidden] = useState(() => window.innerWidth <= 600);
+  const [sidebarHidden, setSidebarHidden] = useState(loadSidebarPreference);
+  useEffect(() => {
+    try {
+      localStorage.setItem(sidebarPreferenceKey, sidebarHidden ? 'hidden' : 'visible');
+    } catch {
+      // The panel can still be toggled when local preferences are unavailable.
+    }
+  }, [sidebarHidden]);
   const [sidebarWidth, setSidebarWidth] = useState<number>();
   const sidebarDrag = useRef<{ x: number; width: number }>(null);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -2444,7 +2489,6 @@ function WorkspaceApp({
         'app-shell',
         workspace.settings.compact && 'compact',
         sidebarHidden && 'sidebar-hidden',
-        view !== 'collections' && 'wide-view',
       )}
       style={
         {
@@ -2665,6 +2709,8 @@ function WorkspaceApp({
             <button
               className="inline-icon"
               aria-label={t('Recolher painel de coleções')}
+              aria-controls="collections-sidebar"
+              aria-expanded={true}
               title={t('Recolher painel')}
               onClick={() => setSidebarHidden(true)}
             >
@@ -2826,14 +2872,14 @@ function WorkspaceApp({
       <main className="main-area">
         <div className="main-toolbar" data-tauri-drag-region="deep">
           <div className="breadcrumbs">
-            {(sidebarHidden || view !== 'collections') && (
+            {sidebarHidden && (
               <button
                 className="inline-icon show-sidebar"
                 aria-label={t('Mostrar coleções')}
-                onClick={() => {
-                  setSidebarHidden(false);
-                  setView('collections');
-                }}
+                aria-controls="collections-sidebar"
+                aria-expanded={false}
+                title={t('Mostrar coleções')}
+                onClick={() => setSidebarHidden(false)}
               >
                 <PanelLeftOpen size={16} />
               </button>
@@ -2956,66 +3002,64 @@ function WorkspaceApp({
             )}
           </div>
         )}
+        <nav className="request-tabbar" aria-label={t('Requisições abertas')}>
+          <div className="request-tab-strip">
+            {tabs.map((tab) => {
+              const c = workspace.collections.find((c) => c.id === tab.collectionId);
+              const saved = c?.requests.find((r) => r.id === tab.requestId);
+              const item = drafts[tab.requestId] || saved;
+              return (
+                c &&
+                saved &&
+                item &&
+                renderTab(
+                  tab,
+                  item.name,
+                  <>
+                    <MethodBadge method={item.method} small />
+                    <span>{item.name}</span>
+                    {drafts[item.id] && <span className="dirty-dot" />}
+                  </>,
+                  { collection: c, saved },
+                )
+              );
+            })}
+            {openTools.map((id) => {
+              const tab = toolTabs.find((item) => item.id === id)!;
+              const Icon = tab.icon;
+              const name = t(tab.label);
+              return renderTab(
+                id,
+                name,
+                <>
+                  <Icon size={14} />
+                  <span>{name}</span>
+                </>,
+              );
+            })}
+            <button
+              className="new-tab"
+              aria-label={t('Nova requisição')}
+              title={t('Nova requisição (Ctrl N)')}
+              onClick={() => addRequest()}
+            >
+              <Plus size={17} />
+            </button>
+          </div>
+          <button
+            className="tabbar-run"
+            aria-label={t('Executar coleção')}
+            title={t('Executar coleção')}
+            onClick={() => setView('runner')}
+          >
+            <Play size={12} />
+            <span>{t('Executar coleção')}</span>
+          </button>
+        </nav>
         <div
           ref={mainContentRef}
           className={cn('main-content', view === 'collections' && request && 'with-request-editor')}
         >
-          {(view === 'collections' || isToolView(view)) && (
-            <nav className="request-tabbar" aria-label={t('Requisições abertas')}>
-              <div className="request-tab-strip">
-                {tabs.map((tab) => {
-                  const c = workspace.collections.find((c) => c.id === tab.collectionId);
-                  const saved = c?.requests.find((r) => r.id === tab.requestId);
-                  const item = drafts[tab.requestId] || saved;
-                  return (
-                    c &&
-                    saved &&
-                    item &&
-                    renderTab(
-                      tab,
-                      item.name,
-                      <>
-                        <MethodBadge method={item.method} small />
-                        <span>{item.name}</span>
-                        {drafts[item.id] && <span className="dirty-dot" />}
-                      </>,
-                      { collection: c, saved },
-                    )
-                  );
-                })}
-                {openTools.map((id) => {
-                  const tab = toolTabs.find((item) => item.id === id)!;
-                  const Icon = tab.icon;
-                  const name = t(tab.label);
-                  return renderTab(
-                    id,
-                    name,
-                    <>
-                      <Icon size={14} />
-                      <span>{name}</span>
-                    </>,
-                  );
-                })}
-                <button
-                  className="new-tab"
-                  aria-label={t('Nova requisição')}
-                  title={t('Nova requisição (Ctrl N)')}
-                  onClick={() => addRequest()}
-                >
-                  <Plus size={17} />
-                </button>
-              </div>
-              <button
-                className="tabbar-run"
-                aria-label={t('Executar coleção')}
-                title={t('Executar coleção')}
-                onClick={() => setView('runner')}
-              >
-                <Play size={12} />
-                <span>{t('Executar coleção')}</span>
-              </button>
-            </nav>
-          )}
           {view === 'collections' ? (
             <>
               {request && collection ? (

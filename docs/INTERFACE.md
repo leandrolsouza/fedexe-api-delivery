@@ -48,7 +48,7 @@ O salvamento automático grava novas versões das credenciais antes de substitui
 
 Ao compartilhar, revise texto livre, como descrições e corpos de requisição, e use variáveis marcadas como secretas para inserir credenciais nesses campos. As exportações de configuração e os exemplos cURL aplicam as regras acima. O download de uma resposta salva o conteúdo retornado pelo servidor.
 
-O editor lembra localmente a última disposição dos painéis e a posição do divisor.
+O editor lembra localmente a última disposição dos painéis e a posição do divisor. Com **Interface compacta** ativa, o seletor **Foco do editor** reúne as opções Requisição, Dividido e Resposta quando há pouca largura. Em janelas estreitas e baixas, a divisão inicial dá mais altura à resposta e o app guarda a posição do divisor separadamente.
 
 O timeout padrão é de 30 segundos e pode ser alterado em **Configurações do workspace → Padrões de requisição**. No desktop, a mesma seção define a política padrão de redirecionamento. O editor e o runner priorizam os valores definidos por requisição. A regra inicial mantém a resposta 3xx. A opção **Seguir apenas na mesma origem** permite até dez redirecionamentos dentro da origem original (protocolo, host e porta), com validação TLS ativa. Um redirecionamento que exige repetir um corpo transmitido por streaming pode permanecer como resposta 3xx. No navegador, `fetch` pode combinar headers repetidos, bloqueia redirecionamentos e restringe corpos em GET/HEAD. O runner mostra a etapa atual e atualiza resultados e tempos conforme cada etapa termina. O relatório final do desktop está disponível ao concluir a rodada.
 

@@ -466,7 +466,11 @@ export function LoadRunner({
           </section>
         )}
         {(running || metrics || report) && (
-          <div className="runner-tabs" role="tablist" aria-label={t('Resultados da execução')}>
+          <div
+            className="runner-tabs load-results-tabs"
+            role="tablist"
+            aria-label={t('Resultados da execução')}
+          >
             {(['summary', 'timeline'] as const).map((tab) => (
               <button
                 type="button"

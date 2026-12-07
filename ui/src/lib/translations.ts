@@ -41,10 +41,10 @@ export const translations: Record<keyof typeof messages, Translation> = {
     fr: 'Interface compacte',
     de: 'Kompakte Oberfläche',
   },
-  'Reduza os espaçamentos na árvore de coleções.': {
-    es: 'Reduce el espaciado en el árbol de colecciones.',
-    fr: 'Réduisez l’espacement dans l’arborescence des collections.',
-    de: 'Verringert die Abstände in der Sammlungsstruktur.',
+  'Reduza os espaçamentos nas coleções, nas abas, no editor e na resposta.': {
+    es: 'Reduce el espaciado en las colecciones, las pestañas, el editor y el panel de respuesta.',
+    fr: 'Réduisez l’espacement dans les collections, les onglets, l’éditeur et le panneau de réponse.',
+    de: 'Verringert die Abstände in Sammlungen, Tabs, im Editor und im Antwortbereich.',
   },
   Coleções: { es: 'Colecciones', fr: 'Collections', de: 'Sammlungen' },
   Ambientes: { es: 'Entornos', fr: 'Environnements', de: 'Umgebungen' },

@@ -1034,7 +1034,8 @@ export const messages = {
   Escuro: 'Dark',
   Sistema: 'System',
   'Interface compacta': 'Compact interface',
-  'Reduza os espaçamentos na árvore de coleções.': 'Reduce spacing in the collection tree.',
+  'Reduza os espaçamentos nas coleções, nas abas, no editor e na resposta.':
+    'Reduce spacing in collections, tabs, the editor, and the response panel.',
   'Quebra de linha nas respostas': 'Wrap response text',
   'Leia respostas longas sem rolar horizontalmente.':
     'Read long responses without horizontal scrolling.',

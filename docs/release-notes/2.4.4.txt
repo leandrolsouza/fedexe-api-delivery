@@ -1,0 +1,5 @@
+A opção Interface compacta agora economiza espaço no editor de requisições, no painel de resposta e nas abas abertas. Em janelas estreitas, o seletor Foco do editor deixa mais espaço para a URL. Em janelas baixas, o modo dividido dá mais espaço à resposta e o app guarda essa posição do divisor separadamente.
+
+A barra de abas do workspace permanece visível durante a rolagem. As abas de requisição, resposta e resultados do teste de carga, assim como a navegação das Configurações, ficam acessíveis ao rolar o conteúdo.
+
+A barra lateral de coleções pode ser exibida ou recolhida nas telas de ferramentas, e o app lembra sua escolha.

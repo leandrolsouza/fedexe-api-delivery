@@ -506,6 +506,18 @@ export function RequestEditor({
             </button>
           ))}
         </div>
+        <select
+          className="request-layout-select"
+          aria-label={t('Foco do editor')}
+          value={layout}
+          onChange={(event) => onLayoutChange(event.target.value as RequestLayout)}
+        >
+          {layouts.map(({ id, label }) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
       </div>
       <div
         className={`request-panes layout-${layout}`}

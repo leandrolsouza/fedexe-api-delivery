@@ -1848,7 +1848,9 @@ export function SettingsView({
               </label>
               <SettingToggle
                 title={t('Interface compacta')}
-                description={t('Reduza os espaçamentos na árvore de coleções.')}
+                description={t(
+                  'Reduza os espaçamentos nas coleções, nas abas, no editor e na resposta.',
+                )}
                 checked={settings.compact}
                 onChange={(compact) => update({ compact })}
               />

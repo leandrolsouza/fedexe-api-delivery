@@ -526,7 +526,7 @@ kbd {
   display: grid;
   grid-template-columns: 59px min(var(--collections-width, 252px), 40vw) minmax(0, 1fr);
   grid-template-rows: 58px minmax(0, 1fr) 27px;
-  overflow: hidden;
+  overflow: clip;
   background: var(--canvas);
 }
 .app-header {
@@ -1148,12 +1148,14 @@ kbd {
 }
 .main-content {
   overflow: auto;
+  overscroll-behavior: contain;
   min-height: 0;
   flex: 1;
 }
 .request-tabbar {
   min-height: 43px;
   display: flex;
+  flex-shrink: 0;
   align-items: stretch;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -2587,12 +2589,10 @@ kbd {
   height: 4px;
   min-width: 4px;
 }
-.sidebar-hidden,
-.wide-view {
+.sidebar-hidden {
   grid-template-columns: 59px 0 minmax(0, 1fr);
 }
-.sidebar-hidden .collections-sidebar,
-.wide-view .collections-sidebar {
+.sidebar-hidden .collections-sidebar {
   display: none;
 }
 .workspace-page {
@@ -2969,6 +2969,16 @@ kbd {
 }
 .load-panel [hidden] {
   display: none;
+}
+.runner-analysis-layout > .load-panel {
+  overflow: clip;
+}
+.load-results-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 .load-panel .runner-request-picker {
   border: 1px solid var(--border);
@@ -3937,9 +3947,13 @@ button.history-row:hover {
   gap: 24px;
 }
 .settings-menu {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  background: var(--canvas);
 }
 .settings-menu button {
   display: flex;
@@ -5169,8 +5183,7 @@ button.history-row:hover {
   .app-shell {
     grid-template-columns: 66px min(var(--collections-width, 275px), 40vw) minmax(0, 1fr);
   }
-  .sidebar-hidden,
-  .wide-view {
+  .sidebar-hidden {
     grid-template-columns: 66px 0 minmax(0, 1fr);
   }
   .rail-button.active::before {
@@ -5221,8 +5234,7 @@ button.history-row:hover {
   .app-shell {
     grid-template-columns: 54px min(var(--collections-width, 225px), 40vw) minmax(0, 1fr);
   }
-  .sidebar-hidden,
-  .wide-view {
+  .sidebar-hidden {
     grid-template-columns: 54px 0 minmax(0, 1fr);
   }
   .app-header {
@@ -5433,8 +5445,7 @@ button.history-row:hover {
   .app-shell {
     grid-template-columns: 51px min(var(--collections-width, 190px), 40vw) minmax(0, 1fr);
   }
-  .sidebar-hidden,
-  .wide-view {
+  .sidebar-hidden {
     grid-template-columns: 51px 0 minmax(0, 1fr);
   }
   .header-brand {
@@ -5463,8 +5474,16 @@ button.history-row:hover {
   .sidebar-heading h2 {
     font-size: 12px;
   }
+  .sidebar-heading {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-inline: 2px;
+  }
   .sidebar-heading > div {
     gap: 0;
+  }
+  .sidebar-heading .inline-icon {
+    padding-inline: 2px;
   }
   .sidebar-actions {
     gap: 5px;
@@ -5888,11 +5907,11 @@ button.history-row:hover {
   .collections-sidebar {
     display: none;
   }
-  .app-shell:not(.sidebar-hidden):not(.wide-view) .collections-sidebar {
+  .app-shell:not(.sidebar-hidden) .collections-sidebar {
     display: flex;
     position: fixed;
     left: 48px;
-    top: 102px;
+    top: 142px;
     bottom: 25px;
     width: 230px;
     z-index: 20;
@@ -5983,7 +6002,8 @@ button.history-row:hover {
     gap: 6px;
   }
   .request-tabbar {
-    min-height: 39px;
+    height: 44px;
+    min-height: 44px;
   }
   .tabbar-run span {
     display: none;
@@ -6399,9 +6419,6 @@ button.history-row:hover {
   display: flex;
   flex-direction: column;
 }
-.with-request-editor > .request-tabbar {
-  flex-shrink: 0;
-}
 .with-request-editor > .request-page {
   display: flex;
   flex: 1;
@@ -6450,6 +6467,9 @@ button.history-row:hover {
   background: var(--accent-soft);
   color: var(--accent-text);
 }
+.request-layout-select {
+  display: none;
+}
 .request-panes {
   display: grid;
   flex: 1;
@@ -6469,6 +6489,12 @@ button.history-row:hover {
 .request-panes .response-content {
   overflow: auto;
   min-height: 0;
+}
+.request-panes :is(.request-tabs, .response-toolbar) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
 }
 .request-panes > .response-panel {
   display: flex;
@@ -6514,6 +6540,119 @@ button.history-row:hover {
 .request-pane-divider:focus-visible::before,
 .request-pane-divider:active::before {
   background: var(--accent);
+}
+.compact .request-tabbar {
+  min-height: 34px;
+}
+.compact .request-tab > button:first-child {
+  padding-block: 7px;
+}
+.compact .with-request-editor > .request-page {
+  padding: 10px 12px 8px;
+}
+.compact .request-page .request-heading {
+  margin-bottom: 8px;
+}
+.compact .request-page .request-description {
+  margin-top: 2px;
+}
+.compact .request-page .heading-actions {
+  gap: 6px;
+}
+.compact .request-page .heading-actions > .button:last-child {
+  display: inline-flex;
+}
+.compact .request-page .heading-actions kbd,
+.compact .request-command .send-button kbd,
+.compact .request-tabs .code-shortcut {
+  display: none;
+}
+.compact .request-command {
+  container: compact-request-command / inline-size;
+  gap: 4px 8px;
+  margin-bottom: 6px;
+}
+.compact .request-command > .url-bar {
+  flex-basis: 235px;
+  min-height: 37px;
+}
+.compact .request-command .send-button {
+  height: 29px;
+  min-height: 29px;
+}
+.compact .request-layout-switch > button {
+  min-height: 27px;
+  padding-inline: 6px;
+}
+@container compact-request-command (max-width: 520px) {
+  .request-command > .request-layout-switch {
+    display: none;
+  }
+  .request-layout-select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-width: 88px;
+    min-height: 35px;
+    padding: 0 6px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--secondary);
+    font-size: 11px;
+  }
+}
+.compact .request-tabs {
+  min-height: 32px;
+  gap: 12px;
+  padding-inline: 12px;
+  overflow-x: auto;
+}
+.compact .request-tabs .tab-button,
+.compact .response-tabs .tab-button {
+  padding-block: 6px;
+}
+.compact .request-config {
+  min-height: 0;
+  padding: 8px 12px;
+}
+.compact .request-config .section-heading {
+  margin-bottom: 6px;
+}
+.compact .request-config .path-parameters-heading {
+  margin-top: 10px;
+}
+.compact .request-config .pair-row {
+  min-height: 29px;
+}
+.compact .request-config .pair-heading > span {
+  padding-block: 4px;
+}
+.compact .request-config .table-input {
+  height: 28px;
+  padding-block: 4px;
+}
+.compact .request-surface > .request-context,
+.compact .request-surface > .editor-bottom-note {
+  padding: 5px 12px;
+}
+.compact .request-panes .response-heading {
+  height: auto;
+  min-height: 34px;
+  gap: 6px;
+  padding: 2px 12px;
+}
+.compact .request-panes .response-toolbar {
+  min-height: 30px;
+  gap: 4px 8px;
+  padding-inline: 12px;
+}
+.compact .request-panes .response-tabs {
+  gap: 12px;
+}
+.compact .response-code .cm-gutters {
+  padding-inline: 5px;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

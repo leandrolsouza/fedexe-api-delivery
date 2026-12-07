@@ -1,0 +1,5 @@
+Compact interface now saves space in the request editor, response pane, and open tabs. On narrow windows, the editor focus selector leaves more room for the URL. Short windows give responses more room in split view, and the app remembers that divider position separately.
+
+The workspace tab bar stays in view while you scroll. Request and response tabs, load test results tabs, and Settings navigation remain available as you scroll their content.
+
+The collections sidebar can be shown or hidden from tool views and remembers your choice.
