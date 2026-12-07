@@ -1,0 +1,3 @@
+Adjust the entire app from 70% to 150% in Settings → Appearance. The zoom level is saved on your device and applies across workspaces.
+
+Press Ctrl+Plus to zoom in, Ctrl+Minus to zoom out, or Ctrl+0 to return to 100%.

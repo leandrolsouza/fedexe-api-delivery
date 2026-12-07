@@ -3,6 +3,7 @@ import { deleteWorkspaceData } from './lib/workspace-deletion';
 import type { VariableReferenceLocation } from './lib/variable-reference-location';
 import { WorkspacesView } from './components/WorkspacesView';
 import { applyAppPreferences, saveAppPreferences } from './lib/app-preferences';
+import { useUiZoom, type UiZoom } from './lib/ui-zoom';
 import { renameWorkspaceVariable } from './lib/variable-rename';
 import type { VariableTarget } from './components/VariableUrlInput';
 import { VariableInspector, type ScopedVariable } from './components/VariableInspector';
@@ -282,6 +283,7 @@ type InitialWorkspace = Awaited<ReturnType<typeof initialState>>;
 
 export function App() {
   const locale = useLocale();
+  const zoom = useUiZoom();
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
@@ -479,6 +481,7 @@ export function App() {
       key={initial.workspaceId}
       initial={initial}
       initialView={initialView}
+      zoom={zoom}
       workspaces={workspaces}
       switching={switching}
       deletingWorkspace={deletingWorkspace}
@@ -495,6 +498,7 @@ export function App() {
 function WorkspaceApp({
   initialView,
   initial,
+  zoom,
   workspaces,
   switching,
   deletingWorkspace,
@@ -508,6 +512,7 @@ function WorkspaceApp({
   deleteWorkspace: (current: WorkspaceSummary, target: WorkspaceSummary) => Promise<void>;
   initialView: View;
   initial: InitialWorkspace;
+  zoom: UiZoom;
   workspaces: WorkspaceSummary[];
   switching: boolean;
   deletingWorkspace: boolean;
@@ -3307,6 +3312,7 @@ function WorkspaceApp({
           <div hidden={view !== 'settings'}>
             <SettingsView
               workspace={workspace}
+              zoom={zoom}
               onChange={(next) => {
                 try {
                   saveAppPreferences(next.settings);
@@ -3825,6 +3831,9 @@ function WorkspaceApp({
               : []),
             { label: t('Voltar à requisição'), keys: ['Alt', '←'] },
             { label: t('Alternar painel de coleções'), keys: ['Ctrl', '\\'] },
+            { label: t('Aumentar zoom'), keys: ['Ctrl', '+'] },
+            { label: t('Reduzir zoom'), keys: ['Ctrl', '−'] },
+            { label: t('Restaurar zoom'), keys: ['Ctrl', '0'] },
             { label: t('Fechar diálogo'), keys: ['Esc'] },
           ].map((shortcut) => (
             <div key={shortcut.label}>

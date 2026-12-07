@@ -26,6 +26,23 @@ export const translations: Record<keyof typeof messages, Translation> = {
     de: 'Arbeitsbereichseinstellungen',
   },
   Aparência: { es: 'Apariencia', fr: 'Apparence', de: 'Darstellung' },
+  'Zoom da interface': {
+    es: 'Zoom de la interfaz',
+    fr: 'Zoom de l’interface',
+    de: 'Oberflächenzoom',
+  },
+  'Aumentar zoom': { es: 'Acercar', fr: 'Agrandir', de: 'Vergrößern' },
+  'Reduzir zoom': { es: 'Alejar', fr: 'Réduire', de: 'Verkleinern' },
+  'Restaurar zoom': {
+    es: 'Restablecer zoom',
+    fr: 'Réinitialiser le zoom',
+    de: 'Zoom zurücksetzen',
+  },
+  'Não foi possível alterar o zoom da interface.': {
+    es: 'No se pudo cambiar el zoom de la interfaz.',
+    fr: 'Impossible de modifier le zoom de l’interface.',
+    de: 'Der Oberflächenzoom konnte nicht geändert werden.',
+  },
   'Idioma da interface': {
     es: 'Idioma de la interfaz',
     fr: 'Langue de l’interface',

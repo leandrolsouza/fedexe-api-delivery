@@ -1,0 +1,3 @@
+Ajuste o tamanho de todo o aplicativo de 70% a 150% em Configurações → Aparência. O nível de zoom fica salvo no dispositivo e vale para todos os workspaces.
+
+Use Ctrl+Mais para aumentar, Ctrl+Menos para reduzir ou Ctrl+0 para voltar a 100%.

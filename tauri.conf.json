@@ -1,6 +1,6 @@
 {
   "productName": "Fedexe API",
-  "version": "2.4.4",
+  "version": "2.4.5",
   "identifier": "app.fedexe.api",
   "build": {
     "beforeDevCommand": "npm run dev",

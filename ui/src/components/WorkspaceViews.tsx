@@ -29,6 +29,7 @@ import {
   Info,
   Layers3,
   LockKeyhole,
+  Minus,
   Monitor,
   Palette,
   MoreHorizontal,
@@ -64,6 +65,7 @@ import {
 import { prepareCollection } from '../lib/collection-runner';
 import { cn, download, uid } from '../lib/utils';
 import { native, normalizeError, runCollection } from '../lib/transport';
+import type { UiZoom } from '../lib/ui-zoom';
 import { PairEditor } from './PairEditor';
 import { LoadRunner } from './LoadRunner';
 import { MethodBadge } from './RequestEditor';
@@ -1774,6 +1776,7 @@ export function SettingsView({
   onDrive,
   updates,
   version,
+  zoom,
 }: {
   scope?: 'app' | 'workspace';
   workspace: Workspace;
@@ -1783,6 +1786,7 @@ export function SettingsView({
   onDrive?: () => void;
   updates: React.ReactNode;
   version: string;
+  zoom?: UiZoom;
 }) {
   const settings = workspace.settings;
   const sections = scope === 'app' ? settingsSections : workspaceSections;
@@ -1846,6 +1850,51 @@ export function SettingsView({
                   ))}
                 </select>
               </label>
+              {zoom && (
+                <div className="setting-toggle flex-wrap">
+                  <h4 id="ui-zoom-label">{t('Zoom da interface')}</h4>
+                  <div
+                    className="flex items-center gap-2"
+                    role="group"
+                    aria-labelledby="ui-zoom-label"
+                  >
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={t('Reduzir zoom')}
+                      title={t('Reduzir zoom')}
+                      disabled={!zoom.canDecrease}
+                      onClick={() => zoom.change('out')}
+                    >
+                      <Minus size={15} aria-hidden="true" />
+                    </Button>
+                    <output className="min-w-[4ch] text-center text-xs tabular-nums">
+                      {formatNumber(zoom.percent / 100, { style: 'percent' })}
+                    </output>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={t('Aumentar zoom')}
+                      title={t('Aumentar zoom')}
+                      disabled={!zoom.canIncrease}
+                      onClick={() => zoom.change('in')}
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!zoom.canReset}
+                      onClick={() => zoom.change('reset')}
+                    >
+                      {t('Restaurar zoom')}
+                    </Button>
+                  </div>
+                </div>
+              )}
               <SettingToggle
                 title={t('Interface compacta')}
                 description={t(
