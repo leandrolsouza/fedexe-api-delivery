@@ -134,7 +134,13 @@ export type Collection = {
   auth: Auth;
   requests: RequestItem[];
 };
-export type Environment = { id: string; name: string; color: string; variables: Pair[] };
+export type Environment = {
+  id: string;
+  name: string;
+  color: string;
+  protected?: boolean;
+  variables: Pair[];
+};
 
 export function hasScripts(scripts?: Scripts) {
   return Boolean(scripts?.before?.trim() || scripts?.after?.trim());
@@ -203,6 +209,7 @@ export function isEnvironment(value: unknown): value is Environment {
     typeof env.id === 'string' &&
     typeof env.name === 'string' &&
     typeof env.color === 'string' &&
+    (env.protected === undefined || typeof env.protected === 'boolean') &&
     validPairs(env.variables)
   );
 }
@@ -484,14 +491,7 @@ export function isWorkspace(value: unknown): value is Workspace {
     Array.isArray(data.collections) &&
     data.collections.every(validCollection) &&
     Array.isArray(data.environments) &&
-    data.environments.every(
-      (env) =>
-        !!env &&
-        typeof env.id === 'string' &&
-        typeof env.name === 'string' &&
-        typeof env.color === 'string' &&
-        validPairs(env.variables),
-    ) &&
+    data.environments.every(isEnvironment) &&
     typeof data.activeEnvironment === 'string' &&
     Array.isArray(data.history) &&
     data.history.every(

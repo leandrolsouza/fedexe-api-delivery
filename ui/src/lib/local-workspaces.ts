@@ -3,6 +3,7 @@ import { STORAGE_KEY, loadWorkspace } from './models';
 import { t } from './i18n';
 
 export const originalWorkspaceId = 'original';
+export const draftSessionKey = (id: string) => 'fedexe.drafts.v1:' + id;
 const activeKey = 'fedexe.active-workspace';
 const workspacePrefix = STORAGE_KEY + ':';
 const workspaceIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -87,6 +88,8 @@ export async function removeLocalWorkspace(id: string, native: boolean) {
   if (native)
     await invoke('delete_workspace', { workspaceId: id === originalWorkspaceId ? null : id });
   try {
+    if (!native && typeof sessionStorage !== 'undefined')
+      sessionStorage.removeItem(draftSessionKey(id));
     localStorage.removeItem('fedexe.workspace-opened:' + id);
     if (localStorage.getItem(activeKey) === id) localStorage.removeItem(activeKey);
   } catch {

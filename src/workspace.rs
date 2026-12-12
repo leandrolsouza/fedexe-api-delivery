@@ -17,11 +17,11 @@ fn valid_id(id: &str) -> bool {
         })
 }
 
-fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_data_dir().map_err(|error| error.to_string())
 }
 
-fn path(dir: &Path, workspace_id: Option<&str>) -> Result<PathBuf, String> {
+pub(crate) fn path(dir: &Path, workspace_id: Option<&str>) -> Result<PathBuf, String> {
     match workspace_id {
         None => Ok(dir.join("workspace.json")),
         Some(id) if valid_id(id) => Ok(dir.join("workspaces").join(format!("{id}.json"))),
@@ -95,6 +95,8 @@ pub fn delete_workspace(app: AppHandle, workspace_id: Option<String>) -> Result<
 
 fn remove_workspace(dir: &Path, workspace_id: Option<&str>) -> Result<(), String> {
     let target = path(dir, workspace_id)?;
+    #[cfg(windows)]
+    crate::drafts::clear(&target)?;
     match fs::remove_file(target) {
         Ok(()) => Ok(()),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
@@ -115,7 +117,7 @@ pub async fn save_workspace(
         .map_err(|error| error.to_string())
 }
 
-fn write_atomic(path: &Path, contents: &str) -> io::Result<()> {
+pub(crate) fn write_atomic(path: &Path, contents: &str) -> io::Result<()> {
     let directory = path.parent().expect("workspace path has a parent");
     fs::create_dir_all(directory)?;
     let timestamp = SystemTime::now()

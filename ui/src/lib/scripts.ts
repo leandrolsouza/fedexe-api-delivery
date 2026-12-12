@@ -11,6 +11,7 @@ type Phase = keyof Scripts;
 type ScriptEvent = { level: string; message: string };
 type ScriptContext = {
   environmentName?: string;
+  onWrite?: (key: string, value: string | null) => void;
   protectWrite?: (value: string) => void;
   record?: (label: string, event: ScriptEvent) => void;
   signal?: AbortSignal;
@@ -499,6 +500,7 @@ export async function runScripts(
     for (const [key, value] of output.writes) {
       if (value !== null) context.protectWrite?.(value);
       changes.set(key, value);
+      context.onWrite?.(key, value);
       if (value === null) delete variables[key];
       else variables[key] = value;
     }

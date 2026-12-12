@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import { invoke } from '@tauri-apps/api/core';
 import { useEffect, useState } from 'react';
+import { PasswordInput } from './PasswordInput';
 import { t } from '../lib/i18n';
 import {
   importPostmanItems,
@@ -139,18 +140,15 @@ export function PostmanWorkspaceDialog({
           void listWorkspaces();
         }}
       >
-        <label>
-          {hasKey ? t('Nova chave de API do Postman') : t('Chave de API do Postman')}
-          <input
-            className="input"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            disabled={busy || checkingKey}
-            value={key}
-            onChange={(event) => setKey(event.target.value)}
-          />
-        </label>
+        <PasswordInput
+          label={hasKey ? t('Nova chave de API do Postman') : t('Chave de API do Postman')}
+          className="input"
+          autoComplete="off"
+          spellCheck={false}
+          disabled={busy || checkingKey}
+          value={key}
+          onChange={(event) => setKey(event.target.value)}
+        />
         <div className="dialog-footer">
           {hasKey && (
             <Button type="button" variant="outline" onClick={removeKey} disabled={busy}>

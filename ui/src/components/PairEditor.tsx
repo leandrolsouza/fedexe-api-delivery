@@ -50,6 +50,8 @@ export function PairEditor({
     : rows;
   const update = (id: string, patch: Partial<Pair>) =>
     onChange(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  const isSecret = (row: Pair) => !!row.secret || !!maskValue?.(row);
+  const isMasked = (row: Pair) => isSecret(row) && !visible.includes(row.id);
   return (
     <div className="pair-editor">
       {searchable && (
@@ -118,11 +120,7 @@ export function PairEditor({
               <input
                 className={`table-input mono ${row.value.includes('{{') ? 'variable-value' : ''}`}
                 value={row.value}
-                type={
-                  maskValue?.(row) || (row.secret && !visible.includes(row.id))
-                    ? 'password'
-                    : 'text'
-                }
+                type={isMasked(row) ? 'password' : 'text'}
                 placeholder={row.secret ? t('Segredo') : t('Valor')}
                 aria-label={t('Valor de {0}', row.key || kind)}
                 onChange={(event) => update(row.id, { value: event.target.value })}
@@ -132,10 +130,11 @@ export function PairEditor({
               <VariableFieldOrigins
                 value={row.value}
                 resolveVariable={resolveVariable}
-                masked={!!maskValue?.(row) || (!!row.secret && !visible.includes(row.id))}
+                masked={isMasked(row)}
               />
-              {row.secret && !maskValue && (
+              {isSecret(row) && (
                 <button
+                  type="button"
                   className="inline-icon"
                   aria-label={visible.includes(row.id) ? t('Ocultar valor') : t('Mostrar valor')}
                   title={visible.includes(row.id) ? t('Ocultar valor') : t('Mostrar valor')}

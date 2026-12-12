@@ -13,6 +13,8 @@ import {
   CheckCheck,
   ChevronDown,
   ChevronUp,
+  Columns2,
+  Rows2,
   CircleHelp,
   Clock3,
   Cookie,
@@ -56,12 +58,13 @@ import {
   urlWithQuery,
   type Collection,
   type Environment,
-  type HttpResponse,
   type Method,
   type RedirectPolicy,
   type RequestItem,
   type Test,
 } from '../lib/models';
+import { responseFields, type ResponseField } from '../lib/response-fields';
+import type { EditorResponse } from '../lib/response-diff';
 import { cn, download, formatBytes } from '../lib/utils';
 import { clearSessionCookies, native, normalizeError, saveResponseBody } from '../lib/transport';
 import { isFindShortcut, navigateTabs } from '../lib/keyboard';
@@ -73,10 +76,13 @@ import { checkResponse, isJsonPointer, responseJson } from '../lib/response-test
 import { AuthFields, AuthType, authLabel } from './AuthFields';
 import { VariableUrlInput, type EditableVariable, type VariableCreation } from './VariableUrlInput';
 
-export type RequestLayout = 'request' | 'split' | 'response';
+export type RequestLayout = 'request' | 'split' | 'columns' | 'response';
+type EditorOptions = { columnShare: number; headingHidden: boolean; tipsHidden: boolean };
 
 const ScriptEditor = lazy(() => import('./ScriptEditor'));
 const RequestBody = lazy(() => import('./RequestBody'));
+const ResponseActions = lazy(() => import('./ResponseActions'));
+const ResponseDiff = lazy(() => import('./ResponseDiff'));
 const ResponseBody = lazy(() => import('./ResponseBody'));
 export const minRequestShare = 25;
 export const maxRequestShare = 75;
@@ -135,13 +141,16 @@ export function RequestEditor({
   onSend,
   onCancel,
   response,
+  onDiffChange,
   error,
   scriptResults = [],
   onSnippet,
   wrap,
-  layout,
+  layout: preferredLayout,
   onLayoutChange,
-  requestShare,
+  preferences,
+  onPreferencesChange,
+  requestShare: rowShare,
   onRequestShareChange,
 }: {
   request: RequestItem;
@@ -165,12 +174,15 @@ export function RequestEditor({
   busy: boolean;
   onSend: () => void;
   onCancel: () => void;
-  response?: HttpResponse;
+  response?: EditorResponse;
+  onDiffChange: (patch: Partial<Pick<EditorResponse, 'ignored' | 'pinned'>>) => void;
   error?: boolean;
   scriptResults?: ScriptResult[];
   onSnippet: () => void;
   wrap: boolean;
   layout: RequestLayout;
+  preferences: EditorOptions;
+  onPreferencesChange: (patch: Partial<EditorOptions>) => void;
   onLayoutChange: (layout: RequestLayout) => void;
   requestShare: number;
   onRequestShareChange: (share: number) => void;
@@ -231,6 +243,10 @@ export function RequestEditor({
   }, [tab, onTabChange]);
   const [urlInput, setUrlInput] = useState<string>();
   const [responseTab, setResponseTab] = useState('body');
+  const [selection, setSelection] = useState<{
+    fields: ResponseField[];
+    selected: ResponseField;
+  }>();
   const openResponseFind = useRef<(() => void) | null>(null);
   const pendingResponseFind = useRef(false);
   const [format, setFormat] = useState('pretty');
@@ -247,13 +263,33 @@ export function RequestEditor({
       setClearingCookies(false);
     }
   };
+  const [availableWidth, setAvailableWidth] = useState(0);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setAvailableWidth(entry.contentRect.width));
+    if (editorRoot.current) observer.observe(editorRoot.current);
+    return () => observer.disconnect();
+  }, []);
+  const allowColumns = availableWidth >= 800;
+  const layout = preferredLayout === 'columns' && !allowColumns ? 'split' : preferredLayout;
+  const columns = layout === 'columns';
+  const minimum = columns
+    ? Math.max(minRequestShare, Math.ceil(38000 / (availableWidth - 12)))
+    : minRequestShare;
+  const maximum = 100 - minimum;
+  const requestShare = columns
+    ? Math.max(minimum, Math.min(maximum, preferences.columnShare))
+    : rowShare;
   const layouts = [
     { id: 'request', label: t('Requisição') },
     { id: 'split', label: t('Dividido') },
+    { id: 'columns', label: t('Lado a lado') },
     { id: 'response', label: t('Resposta') },
   ] as const;
-  const resizePanes = (share: number) =>
-    onRequestShareChange(Math.max(minRequestShare, Math.min(maxRequestShare, Math.round(share))));
+  const resizePanes = (share: number) => {
+    const adjusted = Math.max(minimum, Math.min(maximum, Math.round(share)));
+    if (columns) onPreferencesChange({ columnShare: adjusted });
+    else onRequestShareChange(adjusted);
+  };
   const authConflict = authHeaderConflict(request, collection);
   const inheritedAuth = effectiveAuth(request, collection);
   const automaticHeaders = generatedHeaders(request, collection);
@@ -306,6 +342,17 @@ export function RequestEditor({
     if (format === 'pretty') responseText = JSON.stringify(parsed, null, 2);
   } catch {
     /* Non-JSON responses are displayed as plain text. */
+  }
+  function openResponseField(path?: string) {
+    if (!response || response.truncated) return false;
+    const fields = responseFields(response.preview);
+    const selected = path === undefined ? fields[0] : fields.find((item) => item.path === path);
+    if (!selected) {
+      if (path === undefined) toast.info(t('Nenhum campo JSON compatível nesta resposta.'));
+      return false;
+    }
+    setSelection({ fields, selected });
+    return true;
   }
   function findInResponse() {
     if (openResponseFind.current) openResponseFind.current();
@@ -368,7 +415,7 @@ export function RequestEditor({
   testResults.push(...scriptResults);
   return (
     <div className="request-page" ref={editorRoot} data-request-editor={request.id}>
-      <div className="request-heading">
+      <div className="request-heading" hidden={preferences.headingHidden}>
         <div className="request-heading-title">
           <span className="request-type-icon">
             <Braces size={21} />
@@ -397,7 +444,13 @@ export function RequestEditor({
             <span className="status-dot" />
             {dirty ? t('Alterações pendentes') : t('Salvo')}
           </span>
-          <Button size="sm" variant="outline" onClick={onSave} disabled={!dirty}>
+          <Button
+            size="sm"
+            title={t('Salvar requisição') + ' · Ctrl+S'}
+            variant="outline"
+            onClick={onSave}
+            disabled={!dirty}
+          >
             <Save size={14} />
             {' ' + t('Salvar') + ' '}
             <kbd>Ctrl S</kbd>
@@ -409,6 +462,11 @@ export function RequestEditor({
               </Button>
             }
             items={[
+              {
+                label: preferences.tipsHidden ? t('Mostrar dicas') : t('Ocultar dicas'),
+                icon: <Sparkles size={15} />,
+                action: () => onPreferencesChange({ tipsHidden: !preferences.tipsHidden }),
+              },
               { label: t('Copiar como cURL'), icon: <Terminal size={15} />, action: onSnippet },
               {
                 label: t('Exportar requisição'),
@@ -424,6 +482,32 @@ export function RequestEditor({
         </div>
       </div>
       <div className="request-command">
+        <div className="editor-fold">
+          <button
+            type="button"
+            className="inline-icon"
+            aria-expanded={!preferences.headingHidden}
+            title={preferences.headingHidden ? t('Mostrar cabeçalho') : t('Recolher cabeçalho')}
+            aria-label={
+              preferences.headingHidden ? t('Mostrar cabeçalho') : t('Recolher cabeçalho')
+            }
+            onClick={() => onPreferencesChange({ headingHidden: !preferences.headingHidden })}
+          >
+            {preferences.headingHidden ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+          </button>
+          {preferences.headingHidden && (
+            <button
+              type="button"
+              className="inline-icon"
+              title={t('Salvar requisição') + ' · Ctrl+S'}
+              aria-label={t('Salvar requisição')}
+              disabled={!dirty}
+              onClick={onSave}
+            >
+              <Save size={15} />
+            </button>
+          )}
+        </div>
         <form
           className="url-bar"
           onSubmit={(e) => {
@@ -487,24 +571,49 @@ export function RequestEditor({
               {' ' + t('Cancelar')}
             </Button>
           ) : (
-            <Button type="submit" className="send-button">
-              <Send size={15} />
+            <Button
+              type="submit"
+              className="send-button"
+              title={
+                (environment?.protected
+                  ? t('Ambiente protegido · {0}', environment.name)
+                  : t('Enviar')) + ' · Ctrl+Enter'
+              }
+            >
+              {environment?.protected ? (
+                <ShieldCheck
+                  size={16}
+                  aria-label={t('Ambiente protegido · {0}', environment.name)}
+                />
+              ) : (
+                <Send size={15} />
+              )}
               {' ' + t('Enviar') + ' '}
               <kbd>↵</kbd>
             </Button>
           )}
         </form>
         <div className="request-layout-switch" role="group" aria-label={t('Foco do editor')}>
-          {layouts.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={layout === id}
-              onClick={() => onLayoutChange(id)}
-            >
-              {label}
-            </button>
-          ))}
+          {layouts
+            .filter(({ id }) => allowColumns || id !== 'columns')
+            .map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={layout === id}
+                aria-label={label}
+                title={id === 'split' ? t('Divisão horizontal') : label}
+                onClick={() => onLayoutChange(id)}
+              >
+                {id === 'columns' ? (
+                  <Columns2 size={16} />
+                ) : id === 'split' ? (
+                  <Rows2 size={16} />
+                ) : (
+                  label
+                )}
+              </button>
+            ))}
         </div>
         <select
           className="request-layout-select"
@@ -512,11 +621,13 @@ export function RequestEditor({
           value={layout}
           onChange={(event) => onLayoutChange(event.target.value as RequestLayout)}
         >
-          {layouts.map(({ id, label }) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
+          {layouts
+            .filter(({ id }) => allowColumns || id !== 'columns')
+            .map(({ id, label }) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
         </select>
       </div>
       <div
@@ -545,10 +656,19 @@ export function RequestEditor({
                   tabIndex={tab === t.id ? 0 : -1}
                   aria-controls={tab === t.id ? `panel-${t.id}` : undefined}
                   key={t.id}
+                  aria-label={t.id === 'settings' ? t.label : undefined}
+                  title={t.id === 'settings' ? t.label : undefined}
                   onClick={() => setTab(t.id)}
                 >
                   {t.icon}
-                  {t.label}
+                  {t.id === 'settings' ? (
+                    <>
+                      <Settings2 className="settings-tab-icon" size={16} aria-hidden="true" />
+                      <span className="settings-tab-label">{t.label}</span>
+                    </>
+                  ) : (
+                    t.label
+                  )}
                   {!!t.count && <span className="tab-count">{formatNumber(t.count)}</span>}
                   {t.dot && <span className="tiny-dot" />}
                 </button>
@@ -565,7 +685,12 @@ export function RequestEditor({
             aria-labelledby={`tab-${tab}`}
           >
             {tab === 'params' && (
-              <div className="params-layout">
+              <div
+                className={cn(
+                  'params-layout',
+                  (preferences.tipsHidden || columns) && 'without-tips',
+                )}
+              >
                 <div className="params-main">
                   <div className="section-heading">
                     <h3>{t('Parâmetros de query')}</h3>
@@ -975,15 +1100,15 @@ export function RequestEditor({
             </button>
           </div>
         </div>
-        {layout === 'split' && (
+        {(layout === 'split' || columns) && (
           <div
             className="request-pane-divider"
             role="separator"
             aria-label={t('Redimensionar painéis')}
-            aria-orientation="horizontal"
+            aria-orientation={columns ? 'vertical' : 'horizontal'}
             aria-controls="request-configuration"
-            aria-valuemin={minRequestShare}
-            aria-valuemax={maxRequestShare}
+            aria-valuemin={minimum}
+            aria-valuemax={maximum}
             aria-valuenow={requestShare}
             tabIndex={0}
             onPointerDown={(event) => {
@@ -993,17 +1118,20 @@ export function RequestEditor({
               const divider = event.currentTarget;
               if (!divider.hasPointerCapture(event.pointerId)) return;
               const panes = divider.parentElement!.getBoundingClientRect();
-              const height = divider.offsetHeight;
+              const thickness = columns ? divider.offsetWidth : divider.offsetHeight;
+              const distance = columns ? event.clientX - panes.left : event.clientY - panes.top;
               resizePanes(
-                ((event.clientY - panes.top - height / 2) / (panes.height - height)) * 100,
+                ((distance - thickness / 2) /
+                  ((columns ? panes.width : panes.height) - thickness)) *
+                  100,
               );
             }}
             onKeyDown={(event) => {
               switch (event.key) {
-                case 'ArrowUp':
+                case columns ? 'ArrowLeft' : 'ArrowUp':
                   resizePanes(requestShare - 5);
                   break;
-                case 'ArrowDown':
+                case columns ? 'ArrowRight' : 'ArrowDown':
                   resizePanes(requestShare + 5);
                   break;
                 case 'Home':
@@ -1018,6 +1146,22 @@ export function RequestEditor({
               event.preventDefault();
             }}
           />
+        )}
+        {selection && (
+          <Suspense fallback={null}>
+            <ResponseActions
+              {...selection}
+              collection={collection}
+              environment={environment}
+              request={request}
+              sessionVariables={sessionVariables}
+              onChange={update}
+              onCreateVariable={onCreateVariable}
+              creationTargets={creationTargets}
+              copy={copy}
+              onClose={() => setSelection(undefined)}
+            />
+          </Suspense>
         )}
         <section
           className="response-panel"
@@ -1168,6 +1312,7 @@ export function RequestEditor({
                         count: testResults.length,
                         failed: testResults.some((test) => !test.passed),
                       },
+                      { id: 'diff', label: t('Comparar') },
                     ].map((t) => (
                       <button
                         id={`response-tab-${t.id}`}
@@ -1190,6 +1335,17 @@ export function RequestEditor({
                   </div>
                   {responseTab === 'body' && (
                     <div className="format-select">
+                      {json && !response.truncated && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => openResponseField()}
+                        >
+                          <Plus size={13} />
+                          {t('Criar do JSON')}
+                        </Button>
+                      )}
                       {responseText && (
                         <button
                           type="button"
@@ -1240,11 +1396,16 @@ export function RequestEditor({
                           wrap={wrap}
                           openFind={openResponseFind}
                           pendingFind={pendingResponseFind}
+                          onPick={json && !response.truncated ? openResponseField : undefined}
                         />
                       </Suspense>
                     ) : (
                       <div className="small-empty">{t('A resposta não contém corpo.')}</div>
                     )
+                  ) : responseTab === 'diff' ? (
+                    <Suspense fallback={<p role="status">{t('Carregando editor…')}</p>}>
+                      <ResponseDiff response={response} onChange={onDiffChange} />
+                    </Suspense>
                   ) : responseTab === 'headers' ? (
                     <div className="response-header-table">
                       {response.headers.map(([key, value], i) => (
@@ -1306,6 +1467,7 @@ function TestEditor({
   onChange: (value: Partial<RequestItem>) => void;
 }) {
   const [extractText, setExtractText] = useState(JSON.stringify(request.extract, null, 2));
+  useEffect(() => setExtractText(JSON.stringify(request.extract, null, 2)), [request.extract]);
   const changeTest = (index: number, value: Test) =>
     onChange({ tests: request.tests.map((test, i) => (i === index ? value : test)) });
   return (

@@ -3,6 +3,287 @@ import type { messages } from './messages';
 type Translation = Record<'es' | 'fr' | 'de', string>;
 
 export const translations: Record<keyof typeof messages, Translation> = {
+  Novidades: { es: 'Novedades', fr: 'Nouveautés', de: 'Neuigkeiten' },
+  'Novidades do Fedexe API {0}': {
+    es: 'Novedades de Fedexe API {0}',
+    fr: 'Nouveautés de Fedexe API {0}',
+    de: 'Neu in Fedexe API {0}',
+  },
+  'Prévia da próxima versão': {
+    es: 'Vista previa de la próxima versión',
+    fr: 'Aperçu de la prochaine version',
+    de: 'Vorschau auf die nächste Version',
+  },
+  'Começar a usar': { es: 'Empezar', fr: 'Commencer', de: 'Loslegen' },
+  'Mostrar cabeçalho': {
+    es: 'Mostrar encabezado',
+    fr: "Afficher l'en-tête",
+    de: 'Kopfbereich anzeigen',
+  },
+  'Recolher cabeçalho': {
+    es: 'Contraer encabezado',
+    fr: "Réduire l'en-tête",
+    de: 'Kopfbereich einklappen',
+  },
+  'Mostrar dicas': { es: 'Mostrar consejos', fr: 'Afficher les conseils', de: 'Tipps anzeigen' },
+  'Ocultar dicas': { es: 'Ocultar consejos', fr: 'Masquer les conseils', de: 'Tipps ausblenden' },
+  'Lado a lado': { es: 'En paralelo', fr: 'Côte à côte', de: 'Nebeneinander' },
+  'Divisão horizontal': {
+    es: 'División horizontal',
+    fr: 'Division horizontale',
+    de: 'Horizontal teilen',
+  },
+  Adicionados: { es: 'Añadidos', fr: 'Ajouts', de: 'Hinzugefügt' },
+  Removidos: { es: 'Eliminados', fr: 'Suppressions', de: 'Entfernt' },
+  Alterados: { es: 'Modificados', fr: 'Modifications', de: 'Geändert' },
+  'Maximizar comparação': {
+    es: 'Maximizar comparación',
+    fr: 'Agrandir la comparaison',
+    de: 'Vergleich maximieren',
+  },
+  'Comparar respostas JSON': {
+    es: 'Comparar respuestas JSON',
+    fr: 'Comparer les réponses JSON',
+    de: 'JSON-Antworten vergleichen',
+  },
+  'Diferença anterior': {
+    es: 'Diferencia anterior',
+    fr: 'Différence précédente',
+    de: 'Vorheriger Unterschied',
+  },
+  'Próxima diferença': {
+    es: 'Siguiente diferencia',
+    fr: 'Différence suivante',
+    de: 'Nächster Unterschied',
+  },
+  'Envie requisições em paralelo e cancele cada envio na própria aba.': {
+    es: 'Envía solicitudes en paralelo y cancela cada una en su pestaña.',
+    fr: 'Envoyez des requêtes en parallèle et annulez chacune dans son onglet.',
+    de: 'Anfragen parallel senden und einzeln im jeweiligen Tab abbrechen.',
+  },
+  'Ative a proteção de um ambiente para confirmar operações de escrita.': {
+    es: 'Protege un entorno para confirmar las operaciones de escritura.',
+    fr: "Protégez un environnement pour confirmer les opérations d'écriture.",
+    de: 'Umgebungen schützen, um Schreibvorgänge zu bestätigen.',
+  },
+  'Compare respostas JSON e fixe uma referência entre envios.': {
+    es: 'Compara respuestas JSON y fija una referencia entre envíos.',
+    fr: 'Comparez les réponses JSON et épinglez une référence entre les envois.',
+    de: 'JSON-Antworten vergleichen und eine Referenz für weitere Anfragen anheften.',
+  },
+  'Retome os rascunhos recuperados após uma interrupção.': {
+    es: 'Retoma los borradores recuperados tras una interrupción.',
+    fr: 'Reprenez vos brouillons après une interruption.',
+    de: 'Nach einer Unterbrechung mit wiederhergestellten Entwürfen fortfahren.',
+  },
+  'Crie testes, variáveis e extrações a partir de um campo JSON.': {
+    es: 'Crea pruebas, variables y extracciones desde un campo JSON.',
+    fr: "Créez des tests, variables et extractions à partir d'un champ JSON.",
+    de: 'Tests, Variablen und Extraktionen aus einem JSON-Feld erstellen.',
+  },
+  'Em janelas largas, veja a requisição e a resposta lado a lado.': {
+    es: 'En ventanas anchas, ve la solicitud y la respuesta en paralelo.',
+    fr: 'Dans une fenêtre large, affichez la requête et la réponse côte à côte.',
+    de: 'Anfrage und Antwort in breiten Fenstern nebeneinander anzeigen.',
+  },
+  'Criar do JSON': {
+    es: 'Crear desde JSON',
+    fr: 'Créer à partir du JSON',
+    de: 'Aus JSON erstellen',
+  },
+  'Escolha um campo da resposta e como usá-lo.': {
+    es: 'Elige un campo de la respuesta y cómo usarlo.',
+    fr: 'Choisissez un champ de la réponse et son utilisation.',
+    de: 'Wählen Sie ein Antwortfeld und dessen Verwendung.',
+  },
+  'Teste JSON': { es: 'Prueba JSON', fr: 'Test JSON', de: 'JSON-Test' },
+  'Extrair no runner': {
+    es: 'Extraer en el ejecutor',
+    fr: 'Extraire dans le lanceur',
+    de: 'Im Runner extrahieren',
+  },
+  'Buscar caminho JSON': {
+    es: 'Buscar rutas JSON',
+    fr: 'Rechercher un chemin JSON',
+    de: 'JSON-Pfade suchen',
+  },
+  'Copiar JSON Pointer': {
+    es: 'Copiar JSON Pointer',
+    fr: 'Copier le pointeur JSON',
+    de: 'JSON Pointer kopieren',
+  },
+  'Já existe um teste para este caminho. Edite-o em Testes.': {
+    es: 'Ya hay una prueba para esta ruta. Edítala en Pruebas.',
+    fr: 'Un test existe déjà pour ce chemin. Modifiez-le dans Tests.',
+    de: 'Für diesen Pfad gibt es bereits einen Test. Bearbeiten Sie ihn unter Tests.',
+  },
+  'Teste adicionado ao rascunho. Salve com Ctrl+S.': {
+    es: 'Prueba añadida al borrador. Guarda con Ctrl+S.',
+    fr: 'Test ajouté au brouillon. Enregistrez avec Ctrl+S.',
+    de: 'Test zum Entwurf hinzugefügt. Mit Strg+S speichern.',
+  },
+  'Extração adicionada ao rascunho. Salve com Ctrl+S.': {
+    es: 'Extracción añadida al borrador. Guarda con Ctrl+S.',
+    fr: 'Extraction ajoutée au brouillon. Enregistrez avec Ctrl+S.',
+    de: 'Extraktion zum Entwurf hinzugefügt. Mit Strg+S speichern.',
+  },
+  'O valor esperado ficará salvo na requisição e nos arquivos exportados.': {
+    es: 'El valor esperado se guardará en la solicitud y en los archivos exportados.',
+    fr: 'La valeur attendue sera enregistrée dans la requête et les fichiers exportés.',
+    de: 'Der erwartete Wert wird in der Anfrage und in exportierten Dateien gespeichert.',
+  },
+  'A variável será salva imediatamente no destino escolhido.': {
+    es: 'La variable se guardará inmediatamente en el destino elegido.',
+    fr: 'La variable sera enregistrée immédiatement dans la destination choisie.',
+    de: 'Die Variable wird sofort am gewählten Ziel gespeichert.',
+  },
+  'Nenhum campo JSON compatível nesta resposta.': {
+    es: 'No hay campos JSON compatibles en esta respuesta.',
+    fr: 'Aucun champ JSON compatible dans cette réponse.',
+    de: 'Keine unterstützten JSON-Felder in dieser Antwort.',
+  },
+  'Campos sensíveis só podem virar segredos ou extrações do runner.': {
+    es: 'Los campos sensibles solo se pueden guardar como secretos o extracciones del ejecutor.',
+    fr: 'Les champs sensibles sont réservés aux secrets ou aux extractions du lanceur.',
+    de: 'Sensible Felder können nur als Geheimnisse oder Runner-Extraktionen gespeichert werden.',
+  },
+  'Não foi possível recuperar os rascunhos deste workspace.': {
+    es: 'No se pudieron recuperar los borradores de este espacio.',
+    fr: 'Impossible de récupérer les brouillons de cet espace.',
+    de: 'Entwürfe dieses Arbeitsbereichs konnten nicht wiederhergestellt werden.',
+  },
+  'Rascunhos recuperados: {0}. Revise e salve com Ctrl+S.': {
+    es: 'Borradores recuperados: {0}. Revisa y guarda con Ctrl+S.',
+    fr: 'Brouillons récupérés : {0}. Vérifiez et enregistrez avec Ctrl+S.',
+    de: 'Wiederhergestellte Entwürfe: {0}. Prüfen und mit Strg+S speichern.',
+  },
+  'Não foi possível atualizar a cópia de recuperação dos rascunhos.': {
+    es: 'No se pudo actualizar la copia de recuperación de borradores.',
+    fr: 'Impossible de mettre à jour la copie de récupération des brouillons.',
+    de: 'Die Sicherung der Entwürfe konnte nicht aktualisiert werden.',
+  },
+  'Não foi possível fechar o app e descartar os rascunhos.': {
+    es: 'No se pudo cerrar la aplicación y descartar los borradores.',
+    fr: "Impossible de fermer l'application et de supprimer les brouillons.",
+    de: 'Die App konnte nicht geschlossen und die Entwürfe konnten nicht verworfen werden.',
+  },
+  'Atualizando recuperação…': {
+    es: 'Actualizando copia de recuperación…',
+    fr: 'Mise à jour de la copie de récupération…',
+    de: 'Sicherung wird aktualisiert…',
+  },
+  Comparar: { es: 'Comparar', fr: 'Comparer', de: 'Vergleichen' },
+  Anterior: { es: 'Anterior', fr: 'Précédente', de: 'Vorherige' },
+  Atual: { es: 'Actual', fr: 'Actuelle', de: 'Aktuelle' },
+  Referência: { es: 'Referencia', fr: 'Référence', de: 'Referenz' },
+  Adicionado: { es: 'Añadido', fr: 'Ajouté', de: 'Hinzugefügt' },
+  Removido: { es: 'Eliminado', fr: 'Supprimé', de: 'Entfernt' },
+  Alterado: { es: 'Modificado', fr: 'Modifié', de: 'Geändert' },
+  'Fixar resposta atual': {
+    es: 'Fijar respuesta actual',
+    fr: 'Épingler la réponse actuelle',
+    de: 'Aktuelle Antwort anheften',
+  },
+  'Desafixar referência': {
+    es: 'Desfijar referencia',
+    fr: 'Détacher la référence',
+    de: 'Referenz lösen',
+  },
+  'Ignorar campo {0}': {
+    es: 'Ignorar campo {0}',
+    fr: 'Ignorer le champ {0}',
+    de: 'Feld {0} ignorieren',
+  },
+  'Restaurar campos ignorados ({0})': {
+    es: 'Restaurar campos ignorados ({0})',
+    fr: 'Rétablir les champs ignorés ({0})',
+    de: 'Ignorierte Felder wiederherstellen ({0})',
+  },
+  'Mostrar mais diferenças': {
+    es: 'Mostrar más diferencias',
+    fr: 'Afficher plus de différences',
+    de: 'Weitere Unterschiede anzeigen',
+  },
+  'Os corpos JSON são iguais.': {
+    es: 'Los cuerpos JSON son iguales.',
+    fr: 'Les corps JSON sont identiques.',
+    de: 'Die JSON-Inhalte sind gleich.',
+  },
+  'Uma das respostas está truncada. A comparação exige dois corpos completos.': {
+    es: 'Una respuesta está truncada. Se necesitan dos cuerpos completos.',
+    fr: 'Une réponse est tronquée. Deux corps complets sont nécessaires.',
+    de: 'Eine Antwort ist abgeschnitten. Zwei vollständige Inhalte sind erforderlich.',
+  },
+  'A comparação exige duas respostas JSON válidas.': {
+    es: 'Se requieren dos respuestas JSON válidas.',
+    fr: 'Deux réponses JSON valides sont nécessaires.',
+    de: 'Zwei gültige JSON-Antworten sind erforderlich.',
+  },
+  'A estrutura JSON excede o limite de comparação.': {
+    es: 'La estructura JSON supera el límite de comparación.',
+    fr: 'La structure JSON dépasse la limite de comparaison.',
+    de: 'Die JSON-Struktur überschreitet das Vergleichslimit.',
+  },
+  'Envie a requisição novamente para comparar as respostas desta aba.': {
+    es: 'Vuelve a enviar la solicitud para comparar las respuestas en esta pestaña.',
+    fr: 'Renvoyez la requête pour comparer les réponses dans cet onglet.',
+    de: 'Senden Sie die Anfrage erneut, um die Antworten in diesem Tab zu vergleichen.',
+  },
+  'Apenas as primeiras {0} diferenças são exibidas.': {
+    es: 'Solo se muestran las primeras {0} diferencias.',
+    fr: 'Seules les {0} premières différences sont affichées.',
+    de: 'Nur die ersten {0} Unterschiede werden angezeigt.',
+  },
+  'Todas as diferenças exibidas foram ignoradas.': {
+    es: 'Se han ignorado todas las diferencias mostradas.',
+    fr: 'Toutes les différences affichées sont ignorées.',
+    de: 'Alle angezeigten Unterschiede werden ignoriert.',
+  },
+  'Cor do ambiente': {
+    es: 'Color del entorno',
+    fr: "Couleur de l'environnement",
+    de: 'Umgebungsfarbe',
+  },
+  Verde: { es: 'Verde', fr: 'Vert', de: 'Grün' },
+  Azul: { es: 'Azul', fr: 'Bleu', de: 'Blau' },
+  Violeta: { es: 'Violeta', fr: 'Violet', de: 'Violett' },
+  Âmbar: { es: 'Ámbar', fr: 'Ambre', de: 'Bernstein' },
+  Vermelho: { es: 'Rojo', fr: 'Rouge', de: 'Rot' },
+  'Proteger ambiente': {
+    es: 'Proteger entorno',
+    fr: "Protéger l'environnement",
+    de: 'Umgebung schützen',
+  },
+  'Pedir confirmação para escritas, scripts, execuções de coleções e testes de carga.': {
+    es: 'Confirmar escrituras, scripts, ejecuciones de colecciones y pruebas de carga.',
+    fr: 'Confirmer les écritures, scripts, exécutions de collections et tests de charge.',
+    de: 'Schreibzugriffe, Skripte, Sammlungsläufe und Lasttests bestätigen.',
+  },
+  'Ambiente protegido · {0}': {
+    es: 'Entorno protegido · {0}',
+    fr: 'Environnement protégé · {0}',
+    de: 'Geschützte Umgebung · {0}',
+  },
+  '{0} · {1}. Esta requisição ou seus scripts podem alterar dados.': {
+    es: '{0} · {1}. Esta solicitud o sus scripts pueden modificar datos.',
+    fr: '{0} · {1}. Cette requête ou ses scripts peuvent modifier des données.',
+    de: '{0} · {1}. Diese Anfrage oder ihre Skripte können Daten ändern.',
+  },
+  'Executar a coleção {0} neste ambiente? Total de etapas: {1}.': {
+    es: '¿Ejecutar la colección {0} en este entorno? Total de pasos: {1}.',
+    fr: "Exécuter la collection {0} dans cet environnement ? Nombre d'étapes : {1}.",
+    de: 'Sammlung {0} in dieser Umgebung ausführen? Schritte insgesamt: {1}.',
+  },
+  'Iniciar teste de carga em {0} com até {1} usuários virtuais por {2} s?': {
+    es: '¿Iniciar la prueba de carga en {0} con hasta {1} usuarios virtuales durante {2} s?',
+    fr: "Lancer le test de charge sur {0} avec jusqu'à {1} utilisateurs virtuels pendant {2} s ?",
+    de: 'Lasttest für {0} mit bis zu {1} virtuellen Benutzern für {2} s starten?',
+  },
+  'Cancele o envio antes de fechar ou excluir a requisição.': {
+    es: 'Cancela el envío antes de cerrar o eliminar la solicitud.',
+    fr: "Annulez l'envoi avant de fermer ou de supprimer la requête.",
+    de: 'Brechen Sie den Versand ab, bevor Sie die Anfrage schließen oder löschen.',
+  },
   'Buscar na resposta': {
     es: 'Buscar en la respuesta',
     fr: 'Rechercher dans la réponse',
@@ -1831,6 +2112,22 @@ export const translations: Record<keyof typeof messages, Translation> = {
   'Valor de {0}': { es: 'Valor de {0}', fr: 'Valeur de {0}', de: 'Wert von {0}' },
   'Ocultar valor': { es: 'Ocultar valor', fr: 'Masquer la valeur', de: 'Wert ausblenden' },
   'Mostrar valor': { es: 'Mostrar valor', fr: 'Afficher la valeur', de: 'Wert anzeigen' },
+  'Token de acesso': { es: 'Token de acceso', fr: 'Jeton d’accès', de: 'Zugriffstoken' },
+  'Mostrar token de acesso': {
+    es: 'Mostrar token de acceso',
+    fr: 'Afficher le jeton d’accès',
+    de: 'Zugriffstoken anzeigen',
+  },
+  'Mostrar token de acesso de {0}': {
+    es: 'Mostrar token de acceso de {0}',
+    fr: 'Afficher le jeton d’accès de {0}',
+    de: 'Zugriffstoken für {0} anzeigen',
+  },
+  'Os tokens recebidos ficam disponíveis até o fim da sessão do workspace.': {
+    es: 'Los tokens recibidos están disponibles hasta el final de la sesión del espacio de trabajo.',
+    fr: 'Les jetons reçus restent disponibles jusqu’à la fin de la session de l’espace de travail.',
+    de: 'Empfangene Token sind bis zum Ende der Arbeitsbereichssitzung verfügbar.',
+  },
   'Desmarcar segredo e limpar valor': {
     es: 'Quitar la marca de secreto y borrar el valor',
     fr: 'Retirer le statut secret et effacer la valeur',

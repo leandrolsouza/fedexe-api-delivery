@@ -2,6 +2,18 @@
 
 Fedexe API is a local HTTP client for Windows. Organize requests, test APIs interactively, and run saved workflows from the desktop app or in CI. The app uses Rust and Tauri 2 with React, TypeScript, Vite, and Tailwind CSS. It requires no account or cloud service.
 
+## Screenshots
+
+These screenshots show the browser preview with the Acme API sample collection.
+
+### Request editor
+
+![Request editor showing the List users query parameters and a 200 OK JSON response](docs/screenshots/request-editor.png)
+
+### Collection runner
+
+![Collection runner showing all eight Acme API requests passing validation](docs/screenshots/collection-runner.png)
+
 ## Install on Windows
 
 Download and run the Windows x64 `*-setup.exe` from the [latest stable release](https://github.com/leandrolsouza/fedexe-api-delivery/releases/latest). The NSIS installer installs the app for the current Windows user.

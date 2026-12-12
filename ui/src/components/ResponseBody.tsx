@@ -1,4 +1,4 @@
-import { javascriptLanguage } from '@codemirror/lang-javascript';
+import { jsonExpression, pointerAt } from '../lib/response-fields';
 import { syntaxHighlighting } from '@codemirror/language';
 import {
   closeSearchPanel,
@@ -92,22 +92,23 @@ function createResponseSearch(view: EditorView): Panel {
   };
 }
 
-const jsonExpression = javascriptLanguage.configure({ top: 'SingleExpression' });
-
 export default function ResponseBody({
   value,
   json,
   wrap,
   openFind,
   pendingFind,
+  onPick,
 }: {
   value: string;
   json: boolean;
   wrap: boolean;
   openFind: RefObject<(() => void) | null>;
   pendingFind: RefObject<boolean>;
+  onPick?: (pointer: string) => boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const editor = useRef<EditorView | null>(null);
   const locale = useLocale();
 
   useLayoutEffect(() => {
@@ -130,6 +131,7 @@ export default function ResponseBody({
         ...(json ? [jsonExpression, syntaxHighlighting(classHighlighter)] : []),
       ],
     });
+    editor.current = view;
     const open = () => openSearchPanel(view);
     openFind.current = open;
     if (pendingFind.current) {
@@ -141,9 +143,30 @@ export default function ResponseBody({
     }
     return () => {
       openFind.current = null;
+      editor.current = null;
       view.destroy();
     };
   }, [value, json, wrap, openFind, pendingFind, locale]);
 
-  return <div className="response-code" ref={host} />;
+  return (
+    <div
+      className="response-code"
+      ref={host}
+      onContextMenu={(event) => {
+        const view = editor.current;
+        if (
+          !onPick ||
+          !view ||
+          !view.state.selection.main.empty ||
+          !(event.target instanceof Element) ||
+          !event.target.closest('.cm-line')
+        )
+          return;
+        const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
+        if (pos === null) return;
+        const pointer = pointerAt(view.state.doc.toString(), pos);
+        if (pointer !== undefined && onPick(pointer)) event.preventDefault();
+      }}
+    />
+  );
 }

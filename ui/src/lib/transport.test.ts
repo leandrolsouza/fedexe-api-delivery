@@ -56,13 +56,19 @@ afterAll(() => {
 
 describe('adaptador HTTP para prévia no navegador', () => {
   it('retorna respostas reais com status, duração e headers', async () => {
-    const response = await send({ method: 'GET', url: `${base}/token`, headers: {}, body: null });
+    const response = await send(
+      { method: 'GET', url: `${base}/token`, headers: {}, body: null },
+      new AbortController().signal,
+    );
     expect(response.status).toBe(200);
     expect(JSON.parse(response.preview)).toEqual({ token: 'test-session' });
     expect(response.headers.some(([key]) => key === 'content-type')).toBe(true);
   });
   it('limita a prévia a 256 KiB sem guardar o corpo completo', async () => {
-    const response = await send({ method: 'GET', url: `${base}/large`, headers: {}, body: null });
+    const response = await send(
+      { method: 'GET', url: `${base}/large`, headers: {}, body: null },
+      new AbortController().signal,
+    );
     expect(response.truncated).toBe(true);
     expect(new TextEncoder().encode(response.preview).length).toBe(256 * 1024);
   });
@@ -196,9 +202,14 @@ describe('adaptador HTTP para prévia no navegador', () => {
     expect(result.results.map((row) => row.status)).toEqual([200]);
   });
   it('cancela uma requisição em andamento', async () => {
-    const pending = send({ method: 'GET', url: `${base}/slow`, headers: {}, body: null });
-    await cancel();
+    const first = new AbortController();
+    const second = new AbortController();
+    const request = { method: 'GET' as const, url: `${base}/slow`, headers: {}, body: null };
+    const pending = send(request, first.signal);
+    const other = send({ ...request, url: `${base}/token` }, second.signal);
+    first.abort();
     await expect(pending).rejects.toThrow('canceled');
+    expect((await other).status).toBe(200);
   });
   it('diagnostica rede, variável e limite JSON sem interromper as etapas seguintes', async () => {
     const makeStep = (url: string): NativeCollection['requests'][number] => ({

@@ -1,4 +1,99 @@
 export const messages = {
+  Novidades: "What's new",
+  'Novidades do Fedexe API {0}': "What's new in Fedexe API {0}",
+  'Prévia da próxima versão': 'Preview of the next release',
+  'Começar a usar': 'Get started',
+  'Mostrar cabeçalho': 'Show header',
+  'Recolher cabeçalho': 'Collapse header',
+  'Mostrar dicas': 'Show tips',
+  'Ocultar dicas': 'Hide tips',
+  'Lado a lado': 'Side by side',
+  'Divisão horizontal': 'Horizontal split',
+  Adicionados: 'Added',
+  Removidos: 'Removed',
+  Alterados: 'Changed',
+  'Maximizar comparação': 'Maximize comparison',
+  'Comparar respostas JSON': 'Compare JSON responses',
+  'Diferença anterior': 'Previous difference',
+  'Próxima diferença': 'Next difference',
+  'Envie requisições em paralelo e cancele cada envio na própria aba.':
+    'Send requests in parallel and cancel each one in its own tab.',
+  'Ative a proteção de um ambiente para confirmar operações de escrita.':
+    'Protect an environment to confirm write operations.',
+  'Compare respostas JSON e fixe uma referência entre envios.':
+    'Compare JSON responses and pin a reference across requests.',
+  'Retome os rascunhos recuperados após uma interrupção.':
+    'Resume recovered drafts after an interruption.',
+  'Crie testes, variáveis e extrações a partir de um campo JSON.':
+    'Create tests, variables and extractions from a JSON field.',
+  'Em janelas largas, veja a requisição e a resposta lado a lado.':
+    'View the request and response side by side in wide windows.',
+  'Criar do JSON': 'Create from JSON',
+  'Escolha um campo da resposta e como usá-lo.': 'Choose a response field and how to use it.',
+  'Teste JSON': 'JSON test',
+  'Extrair no runner': 'Extract in runner',
+  'Buscar caminho JSON': 'Search JSON paths',
+  'Copiar JSON Pointer': 'Copy JSON Pointer',
+  'Já existe um teste para este caminho. Edite-o em Testes.':
+    'This path already has a test. Edit it in Tests.',
+  'Teste adicionado ao rascunho. Salve com Ctrl+S.': 'Test added to draft. Save with Ctrl+S.',
+  'Extração adicionada ao rascunho. Salve com Ctrl+S.':
+    'Extraction added to draft. Save with Ctrl+S.',
+  'O valor esperado ficará salvo na requisição e nos arquivos exportados.':
+    'The expected value will be saved in the request and exported files.',
+  'A variável será salva imediatamente no destino escolhido.':
+    'The variable will be saved immediately in the selected scope.',
+  'Nenhum campo JSON compatível nesta resposta.': 'No supported JSON fields in this response.',
+  'Campos sensíveis só podem virar segredos ou extrações do runner.':
+    'Sensitive fields can only be saved as secrets or runner extractions.',
+  'Não foi possível recuperar os rascunhos deste workspace.':
+    'Could not recover drafts for this workspace.',
+  'Rascunhos recuperados: {0}. Revise e salve com Ctrl+S.':
+    'Drafts recovered: {0}. Review and save with Ctrl+S.',
+  'Não foi possível atualizar a cópia de recuperação dos rascunhos.':
+    'Could not update the draft recovery copy.',
+  'Não foi possível fechar o app e descartar os rascunhos.':
+    'Could not close the app and discard drafts.',
+  'Atualizando recuperação…': 'Updating recovery copy…',
+  Comparar: 'Compare',
+  Anterior: 'Previous',
+  Atual: 'Current',
+  Referência: 'Reference',
+  Adicionado: 'Added',
+  Removido: 'Removed',
+  Alterado: 'Changed',
+  'Fixar resposta atual': 'Pin current response',
+  'Desafixar referência': 'Unpin reference',
+  'Ignorar campo {0}': 'Ignore field {0}',
+  'Restaurar campos ignorados ({0})': 'Restore ignored fields ({0})',
+  'Mostrar mais diferenças': 'Show more differences',
+  'Os corpos JSON são iguais.': 'The JSON bodies match.',
+  'Uma das respostas está truncada. A comparação exige dois corpos completos.':
+    'A response is truncated. Comparison requires two complete bodies.',
+  'A comparação exige duas respostas JSON válidas.':
+    'Comparison requires two valid JSON responses.',
+  'A estrutura JSON excede o limite de comparação.':
+    'The JSON structure exceeds the comparison limit.',
+  'Envie a requisição novamente para comparar as respostas desta aba.':
+    'Send the request again to compare responses in this tab.',
+  'Apenas as primeiras {0} diferenças são exibidas.': 'Only the first {0} differences are shown.',
+  'Todas as diferenças exibidas foram ignoradas.': 'All displayed differences are ignored.',
+  'Cor do ambiente': 'Environment color',
+  Verde: 'Green',
+  Azul: 'Blue',
+  Violeta: 'Violet',
+  Âmbar: 'Amber',
+  Vermelho: 'Red',
+  'Proteger ambiente': 'Protect environment',
+  'Pedir confirmação para escritas, scripts, execuções de coleções e testes de carga.':
+    'Confirm writes, scripts, collection runs and load tests.',
+  'Ambiente protegido · {0}': 'Protected environment · {0}',
+  '{0} · {1}. Esta requisição ou seus scripts podem alterar dados.':
+    '{0} · {1}. This request or its scripts may change data.',
+  'Executar a coleção {0} neste ambiente? Total de etapas: {1}.':
+    'Run collection {0} in this environment? Total steps: {1}.',
+  'Iniciar teste de carga em {0} com até {1} usuários virtuais por {2} s?':
+    'Start a load test on {0} with up to {1} virtual users for {2} s?',
   'Duplicar workspace': 'Duplicate workspace',
   'Duplicando workspace…': 'Duplicating workspace…',
   'Workspace duplicado': 'Workspace duplicated',
@@ -598,6 +693,11 @@ export const messages = {
   'Valor de {0}': 'Value of {0}',
   'Ocultar valor': 'Hide value',
   'Mostrar valor': 'Show value',
+  'Token de acesso': 'Access token',
+  'Mostrar token de acesso': 'Show access token',
+  'Mostrar token de acesso de {0}': 'Show access token for {0}',
+  'Os tokens recebidos ficam disponíveis até o fim da sessão do workspace.':
+    'Received tokens are available until the end of the workspace session.',
   '{0} {1} como segredo': '{0} {1} as secret',
   Desmarcar: 'Unmark',
   Marcar: 'Mark',
@@ -712,6 +812,8 @@ export const messages = {
   'Copiar prévia da resposta': 'Copy response preview',
   'Salvar corpo completo': 'Save full response body',
   'Salvar prévia da resposta': 'Save response preview',
+  'Cancele o envio antes de fechar ou excluir a requisição.':
+    'Cancel the send before closing or deleting the request.',
   Enviando: 'Sending',
   Recebida: 'Received',
   Aguardando: 'Waiting',

@@ -1,0 +1,5 @@
+Send requests in parallel across tabs and cancel each one independently. Mark sensitive environments as protected to confirm write operations before sending.
+
+Compare JSON responses side by side, pin a reference, filter changes and jump between differences. Copy values or paths from the response and reuse fields in your workflow.
+
+Recover unsaved request drafts after reopening the app. Adjust the editor with resizable side-by-side panels, a collapsible header and clearer tab and environment indicators.

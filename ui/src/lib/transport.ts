@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { localizeNativeMessage } from './native-messages';
 import { t } from './i18n';
 import { runScripts } from './scripts';
@@ -116,20 +117,43 @@ export async function pickBodyFile() {
   return invoke<string | null>('pick_body_file', { title: t('Selecionar arquivo') });
 }
 
-export async function send(request: HttpRequest, record?: (trace: ConsoleTrace) => void) {
-  controller = new AbortController();
+async function nativeSend(args: Record<string, unknown>, signal?: AbortSignal) {
+  if (!signal) return invoke<HttpResponse>('send', { ...args, started: new Channel<void>() });
+  signal.throwIfAborted();
+  const executionId = crypto.randomUUID();
+  let running = false;
+  const stop = () => {
+    if (running)
+      void invoke('cancel', { executionId }).catch((error) =>
+        toast.error(normalizeError(error).message),
+      );
+  };
+  // The abort can arrive before Tauri has registered this command.
+  const started = new Channel<void>(() => {
+    running = true;
+    if (signal.aborted) stop();
+  });
+  signal.addEventListener('abort', stop, { once: true });
   try {
+    return await invoke<HttpResponse>('send', { ...args, executionId, started });
+  } finally {
+    signal.removeEventListener('abort', stop);
+  }
+}
+
+export async function send(
+  request: HttpRequest,
+  signal: AbortSignal,
+  record?: (trace: ConsoleTrace) => void,
+) {
+  try {
+    signal.throwIfAborted();
     if (native)
-      return await invoke<HttpResponse>('send', {
-        request,
-        console: new Channel<ConsoleTrace>(record),
-      });
+      return await nativeSend({ request, console: new Channel<ConsoleTrace>(record) }, signal);
     checkBrowserRequest(request);
-    return await browserSend(request);
+    return await browserSend(request, 256 * 1024, signal);
   } catch (error) {
     throw normalizeError(error);
-  } finally {
-    controller = undefined;
   }
 }
 
@@ -148,12 +172,15 @@ export async function sendScriptRequest(
     return browserSend(request, 256 * 1024, signal);
   }
   const console = new Channel<ConsoleTrace>();
-  const response = await invoke<HttpResponse>('send', {
-    request,
-    useRunnerCookies,
-    hideResponseDetails: true,
-    console,
-  });
+  const response = await nativeSend(
+    {
+      request,
+      useRunnerCookies,
+      hideResponseDetails: true,
+      console,
+    },
+    useRunnerCookies ? undefined : signal,
+  );
   if (response.body_id) await releaseResponseBodies([response.body_id]);
   return response;
 }
@@ -337,7 +364,7 @@ export async function runCollection(
         if (hasPostScript && attempt)
           deferredTrace = postResponseTrace(attempt.trace, attempt.script);
         const response = native
-          ? await invoke<HttpResponse>('send', {
+          ? await nativeSend({
               request,
               runnerStep: { index, variables, capture_body: captureBody, extract: step.extract },
               console: new Channel<ConsoleTrace>(deferredTrace?.trace ?? attempt?.trace),

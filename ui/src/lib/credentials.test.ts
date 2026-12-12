@@ -32,6 +32,8 @@ describe('persistência de credenciais do workspace', () => {
       const collection = original.collections[0];
       const request = collection.requests[0];
       const environment = original.environments[0];
+      environment.protected = true;
+      environment.color = 'red';
       collection.auth = {
         ...collection.auth,
         type: 'basic',

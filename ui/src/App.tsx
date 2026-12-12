@@ -1,3 +1,8 @@
+import { recoverDrafts } from './lib/draft-recovery';
+import { useDraftRecovery } from './lib/use-draft-recovery';
+import { ReleaseHighlights, shouldShowHighlights } from './components/ReleaseHighlights';
+import { nextResponse, type EditorResponse } from './lib/response-diff';
+import { guardExecution, type Confirmation } from './lib/environment-protection';
 import { duplicateLocalWorkspace } from './lib/workspace-duplication';
 import { deleteWorkspaceData } from './lib/workspace-deletion';
 import type { VariableReferenceLocation } from './lib/variable-reference-location';
@@ -184,7 +189,6 @@ type EditDialog = {
   submitLabel?: string;
   action: (name: string) => void | boolean;
 };
-type ConfirmDialog = { title: string; description: string; label: string; action: () => void };
 const driveEnabled = native && import.meta.env.VITE_FEDEXE_GOOGLE_DRIVE === 'true';
 const editorPreferencesKey = 'fedexe.editor-layout.v1';
 const sidebarPreferenceKey = 'fedexe.collections-sidebar.v1';
@@ -197,11 +201,24 @@ function loadSidebarPreference() {
   }
 }
 
+function responseAccessToken(response: HttpResponse) {
+  if (response.truncated) return undefined;
+  try {
+    const token: unknown = JSON.parse(response.preview)?.access_token;
+    return typeof token === 'string' && token.trim() ? token : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const shortNarrowEditor = '(max-width: 780px) and (max-height: 760px)';
 const defaultEditorPreferences = {
   layout: 'split' as RequestLayout,
   requestShare: 50,
   narrowRequestShare: 40,
+  columnShare: 50,
+  headingHidden: false,
+  tipsHidden: false,
 };
 
 function validRequestShare(value: unknown): value is number {
@@ -217,7 +234,15 @@ function loadEditorPreferences() {
   try {
     const saved = JSON.parse(localStorage.getItem(editorPreferencesKey) ?? 'null');
     const preferences: typeof defaultEditorPreferences = {
-      layout: saved?.layout === 'request' || saved?.layout === 'response' ? saved.layout : 'split',
+      layout:
+        saved?.layout === 'request' || saved?.layout === 'response' || saved?.layout === 'columns'
+          ? saved.layout
+          : 'split',
+      columnShare: validRequestShare(saved?.columnShare)
+        ? saved.columnShare
+        : defaultEditorPreferences.columnShare,
+      headingHidden: saved?.headingHidden === true,
+      tipsHidden: saved?.tipsHidden === true,
       requestShare: validRequestShare(saved?.requestShare)
         ? saved.requestShare
         : defaultEditorPreferences.requestShare,
@@ -261,8 +286,10 @@ async function initialState(workspaceId: string) {
     if (raw === null && workspaceId !== originalWorkspaceId)
       throw new Error(t('O workspace selecionado não foi encontrado.'));
     workspace = applyAppPreferences(loadWorkspace(raw));
+    const loaded = await loadSecrets(workspace, native);
     return {
-      ...(await loadSecrets(workspace, native)),
+      ...loaded,
+      recovered: await recoverDrafts(workspaceId, native, loaded.workspace),
       workspaceId,
       error: '',
       recovery: undefined,
@@ -271,6 +298,7 @@ async function initialState(workspaceId: string) {
     return {
       workspace: workspaceId === originalWorkspaceId ? createWorkspace() : createEmptyWorkspace(''),
       workspaceId,
+      recovered: undefined,
       storedSecrets: new Map() as StoredSecrets,
       retiredSecrets: [],
       error: normalizeError(error).message,
@@ -609,15 +637,41 @@ function WorkspaceApp({
   const firstCollection = workspace.collections[0];
   const firstRequest =
     firstCollection?.requests.find((r) => r.id === 'list-users') || firstCollection?.requests[0];
-  const [active, setActive] = useState<OpenTab>({
-    collectionId: firstCollection?.id || '',
-    requestId: firstRequest?.id || '',
-  });
-  const [tabs, setTabs] = useState<OpenTab[]>(
-    firstRequest ? [{ collectionId: firstCollection.id, requestId: firstRequest.id }] : [],
+  const recoveredTabs = initial.recovered?.tabs ?? [];
+  const [active, setActive] = useState<OpenTab>(
+    recoveredTabs[0] ?? {
+      collectionId: firstCollection?.id || '',
+      requestId: firstRequest?.id || '',
+    },
   );
-  const [drafts, setDrafts] = useState<Record<string, RequestItem>>({});
-  const [responses, setResponses] = useState<Record<string, HttpResponse>>({});
+  const [tabs, setTabs] = useState<OpenTab[]>(
+    recoveredTabs.length
+      ? recoveredTabs
+      : firstRequest
+        ? [{ collectionId: firstCollection.id, requestId: firstRequest.id }]
+        : [],
+  );
+  const [drafts, setDrafts] = useState<Record<string, RequestItem>>(
+    initial.recovered?.drafts ?? {},
+  );
+  const { pending: draftPending, discardAndClose } = useDraftRecovery(
+    initial.workspaceId,
+    native,
+    initial.recovered,
+    drafts,
+    workspace,
+    persisted,
+    storageBlocked,
+  );
+  const [responses, setResponses] = useState<Record<string, EditorResponse>>({});
+  const [historyAccessTokens, setHistoryAccessTokens] = useState(() => new Map<string, string>());
+  useEffect(() => {
+    const historyIds = new Set(workspace.history.map(({ id }) => id));
+    setHistoryAccessTokens((current) => {
+      const retained = [...current].filter(([id]) => historyIds.has(id));
+      return retained.length === current.size ? current : new Map(retained);
+    });
+  }, [workspace.history]);
   const responseBodies = useRef<string[]>([]);
   useEffect(() => {
     const current = new Set(
@@ -639,10 +693,11 @@ function WorkspaceApp({
   );
   const [scriptResults, setScriptResults] = useState<Record<string, ScriptResult[]>>({});
   const scriptSessions = useRef(new Map<string, Map<string, string | null>>());
-  const manualExecution = useRef<AbortController>(undefined);
+  const manualExecutions = useRef(new Map<string, AbortController>());
   const [errors, setErrors] = useState<Record<string, boolean>>({});
-  const [busy, setBusy] = useState(false);
-  const [sendingId, setSendingId] = useState('');
+  const [runnerBusy, setRunnerBusy] = useState(false);
+  const [sendingIds, setSendingIds] = useState(new Set<string>());
+  const busy = runnerBusy || sendingIds.size > 0;
   const [sidebarHidden, setSidebarHidden] = useState(loadSidebarPreference);
   useEffect(() => {
     try {
@@ -685,6 +740,9 @@ function WorkspaceApp({
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandSearch, setCommandSearch] = useState('');
   const [helpOpen, setHelpOpen] = useState(false);
+  const [highlightsOpen, setHighlightsOpen] = useState(
+    () => !initial.error && shouldShowHighlights(version),
+  );
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [postmanOpen, setPostmanOpen] = useState(false);
@@ -725,7 +783,7 @@ function WorkspaceApp({
   const [snippetOpen, setSnippetOpen] = useState(false);
   const [editDialog, setEditDialog] = useState<EditDialog>();
   const [editName, setEditName] = useState('');
-  const [confirmDialog, setConfirmDialog] = useState<ConfirmDialog>();
+  const [confirmDialog, setConfirmDialog] = useState<Confirmation>();
   const [variableReturn, setVariableReturn] = useState<{
     collectionId: string;
     requestId: string;
@@ -798,7 +856,8 @@ function WorkspaceApp({
   }, [backupBlocked]);
   const saving = !storageBlocked && workspace !== persisted && !storageError;
   const hasPendingStorage =
-    workspace !== persisted && (!storageBlocked || workspace !== initial.workspace);
+    draftPending ||
+    (workspace !== persisted && (!storageBlocked || workspace !== initial.workspace));
   const workspaceSummary = { id: initial.workspaceId, name: workspace.settings.workspaceName };
 
   function canChangeWorkspace() {
@@ -905,7 +964,7 @@ function WorkspaceApp({
             ),
             label: t('Fechar sem salvar'),
             action: () => {
-              void getCurrentWindow().destroy();
+              void discardAndClose();
             },
           });
         });
@@ -917,7 +976,7 @@ function WorkspaceApp({
       disposed = true;
       unlisten?.();
     };
-  }, [drafts, busy, hasPendingStorage, switching]);
+  }, [drafts, busy, hasPendingStorage, switching, discardAndClose]);
 
   const updateCollection = (id: string, update: (c: Collection) => Collection) =>
     setWorkspace((current) => ({
@@ -982,12 +1041,15 @@ function WorkspaceApp({
     });
   }, [request, collection, dirty]);
 
-  const sendRequest = useCallback(async () => {
-    if (!request || !collection || busy) return;
+  const executeRequest = useCallback(async () => {
+    if (!request || !collection || manualExecutions.current.has(request.id)) return;
+    if (runnerBusy) {
+      toast.info(t('Aguarde a execução atual terminar.'));
+      return;
+    }
     const item = syncUrl(request);
-    setBusy(true);
     const execution = new AbortController();
-    manualExecution.current = execution;
+    const writes = new Map<string, string | null>();
     const results: ScriptResult[] = [];
     const attempt = native ? consoleAttemptFactory('editor')(item.id) : undefined;
     const hasPostScript = hasPostResponseScripts(collection, item);
@@ -997,20 +1059,23 @@ function WorkspaceApp({
       environmentName: environment?.name,
       signal: execution.signal,
       send: sendScriptRequest,
+      onWrite: (key: string, value: string | null) => writes.set(key, value),
       record: attempt?.script,
     };
     const sessionKey = JSON.stringify([collection.id, environment?.id]);
-    const changes = scriptSessions.current.get(sessionKey) ?? new Map<string, string | null>();
+    const changes = new Map(scriptSessions.current.get(sessionKey));
     const secrets = [...collection.variables, ...(environment?.variables ?? [])]
       .filter(({ secret }) => secret)
       .map(({ value }) => value);
     const redact = (message: string) => redactValues(message, [...secrets, ...changes.values()]);
-    setSendingId(item.id);
+    manualExecutions.current.set(item.id, execution);
+    setSendingIds(new Set(manualExecutions.current.keys()));
     setScriptResults((current) => ({ ...current, [item.id]: [] }));
     setErrors((current) => ({ ...current, [item.id]: false }));
     let status: number | null = null;
     let duration = 0;
     let errorText: string | undefined;
+    let accessToken: string | undefined;
     let prepared = false;
     let skipped = false;
     const start = performance.now();
@@ -1050,10 +1115,18 @@ function WorkspaceApp({
         }
       }
       prepared = true;
-      const response = await send(compiled, deferredTrace?.trace ?? attempt?.trace);
+      const response = await send(
+        compiled,
+        execution.signal,
+        deferredTrace?.trace ?? attempt?.trace,
+      );
       status = response.status;
       duration = response.duration_ms;
-      setResponses((current) => ({ ...current, [item.id]: response }));
+      accessToken = responseAccessToken(response);
+      setResponses((current) => ({
+        ...current,
+        [item.id]: nextResponse(current[item.id], response, environment?.name),
+      }));
       const after = await runScripts(
         'after',
         collection,
@@ -1069,6 +1142,7 @@ function WorkspaceApp({
           protectWrite: deferredTrace?.protect,
         },
       );
+      execution.signal.throwIfAborted();
       deferredTrace?.finish(!after.failed);
     } catch (error) {
       deferredTrace?.finish(false);
@@ -1088,15 +1162,23 @@ function WorkspaceApp({
       else toast.error(errorText);
       setErrors((current) => ({ ...current, [item.id]: true }));
     } finally {
-      if (changes.size) scriptSessions.current.set(sessionKey, changes);
+      // Merge only this execution's writes into the latest shared session.
+      if (writes.size && !execution.signal.aborted) {
+        const session = new Map(scriptSessions.current.get(sessionKey));
+        for (const [key, value] of writes) session.set(key, value);
+        scriptSessions.current.set(sessionKey, session);
+      }
       setScriptResults((current) => ({ ...current, [item.id]: results }));
-      manualExecution.current = undefined;
-      if (!skipped)
+      manualExecutions.current.delete(item.id);
+      if (!skipped) {
+        const historyId = uid();
+        const token = accessToken;
+        if (token) setHistoryAccessTokens((current) => new Map(current).set(historyId, token));
         setWorkspace((current) => ({
           ...current,
           history: [
             {
-              id: uid(),
+              id: historyId,
               name: item.name,
               method: item.method,
               url: redactUrlCredentials(item.url),
@@ -1110,13 +1192,23 @@ function WorkspaceApp({
             ...current.history,
           ].slice(0, 300),
         }));
-      setBusy(false);
-      setSendingId('');
+      }
+      setSendingIds(new Set(manualExecutions.current.keys()));
     }
-  }, [request, collection, environment, busy, defaultTimeoutMs, defaultRedirectPolicy]);
+  }, [request, collection, environment, runnerBusy, defaultTimeoutMs, defaultRedirectPolicy]);
 
-  const cancelExecution = () => {
-    manualExecution.current?.abort();
+  const sendRequest = useCallback(() => {
+    if (!request || !collection || manualExecutions.current.has(request.id)) return;
+    if (runnerBusy) return executeRequest();
+    guardExecution(
+      environment,
+      { kind: 'manual', collection, request },
+      setConfirmDialog,
+      executeRequest,
+    );
+  }, [request, collection, environment, runnerBusy, executeRequest]);
+
+  const cancelRunner = () => {
     void cancel().catch((error) => toast.error(normalizeError(error).message));
   };
   const addRequest = useCallback(
@@ -1290,7 +1382,11 @@ function WorkspaceApp({
 
   const closeTabs = useCallback(
     (requests: OpenTab[], tools: ToolView[], force = false) => {
-      const requestIds = requests.map(({ requestId }) => requestId);
+      const requestIds = requests
+        .map(({ requestId }) => requestId)
+        .filter((id) => !manualExecutions.current.has(id));
+      if (requestIds.length < requests.length)
+        toast.info(t('Cancele o envio antes de fechar ou excluir a requisição.'));
       const closingTools = tools.filter((id) => id !== 'runner' || !busy);
       const modified = requestIds.filter((id) => drafts[id]).length;
       const finish = () => {
@@ -1486,6 +1582,7 @@ function WorkspaceApp({
         <button
           className="close-tab"
           aria-label={t('Fechar aba {0}', name)}
+          title={t('Fechar aba {0}', name) + (native ? ' · Ctrl+W' : '')}
           disabled={!canClose}
           onClick={() => close()}
         >
@@ -1495,12 +1592,19 @@ function WorkspaceApp({
     );
   }
 
+  function sendingAny(items: RequestItem[]) {
+    if (!items.some((item) => manualExecutions.current.has(item.id))) return false;
+    toast.info(t('Cancele o envio antes de fechar ou excluir a requisição.'));
+    return true;
+  }
+
   function deleteRequest(c: Collection, item: RequestItem) {
     setConfirmDialog({
       title: t('Excluir requisição?'),
       description: t('“{0}” será removida da coleção {1}.', item.name, c.name),
       label: t('Excluir requisição'),
       action: () => {
+        if (sendingAny([item])) return;
         updateCollection(c.id, (current) => ({
           ...current,
           requests: current.requests.filter((r) => r.id !== item.id),
@@ -1583,6 +1687,7 @@ function WorkspaceApp({
             ),
             label: t('Excluir coleção'),
             action: () => {
+              if (sendingAny(c.requests)) return;
               setWorkspace((current) => ({
                 ...current,
                 collections: current.collections.filter((item) => item.id !== c.id),
@@ -1861,6 +1966,7 @@ function WorkspaceApp({
                     ),
                     label: t('Excluir pasta'),
                     action: () => {
+                      if (sendingAny(branchRequests)) return;
                       updateCollection(c.id, (current) => ({
                         ...current,
                         folders: current.folders.filter((f) => !isInFolder(f, folder)),
@@ -1917,6 +2023,7 @@ function WorkspaceApp({
         setStorageBlocked(false);
         setDrafts({});
         setResponses({});
+        setHistoryAccessTokens(new Map());
         setErrors({});
         setScriptResults({});
         scriptSessions.current.clear();
@@ -2066,7 +2173,8 @@ function WorkspaceApp({
         return;
       }
       if (workspace.collections.length) {
-        setImportTargetId('');
+        const matches = workspace.collections.filter(({ name }) => name === result.collection.name);
+        setImportTargetId(matches.length === 1 ? matches[0].id : '');
         setPendingCollectionImport(result);
       } else applyCollectionImport(result);
     } catch (error) {
@@ -2169,9 +2277,7 @@ function WorkspaceApp({
         ),
         label: t('Fechar sem salvar'),
         action: () => {
-          void import('@tauri-apps/api/window').then(({ getCurrentWindow }) =>
-            getCurrentWindow().destroy(),
-          );
+          void discardAndClose();
         },
       });
       return;
@@ -2930,8 +3036,22 @@ function WorkspaceApp({
             )}
           </div>
           <div className="main-toolbar-actions">
-            <div className="environment-picker" data-tauri-drag-region="false">
-              <Globe2 size={14} />
+            <div
+              className={cn('environment-picker', environment?.protected && 'is-protected')}
+              data-color={environment?.color}
+              data-tauri-drag-region="false"
+              title={
+                environment?.protected ? t('Ambiente protegido · {0}', environment.name) : undefined
+              }
+            >
+              {environment?.protected ? (
+                <ShieldCheck
+                  size={14}
+                  aria-label={t('Ambiente protegido · {0}', environment.name)}
+                />
+              ) : (
+                <Globe2 size={14} />
+              )}
               <select
                 aria-label={t('Ambiente ativo')}
                 value={workspace.activeEnvironment}
@@ -2943,11 +3063,12 @@ function WorkspaceApp({
                 <option value="">{t('Sem ambiente')}</option>
                 {workspace.environments.map((env) => (
                   <option key={env.id} value={env.id}>
+                    {env.protected ? '🔒 ' : ''}
                     {env.name}
                   </option>
                 ))}
               </select>
-              <span className={`status-dot dot-${environment?.color || 'green'}`} />
+              {environment && <span className={`status-dot dot-${environment.color}`} />}
             </div>
             <button
               className="inline-icon"
@@ -3023,7 +3144,30 @@ function WorkspaceApp({
                   <>
                     <MethodBadge method={item.method} small />
                     <span>{item.name}</span>
-                    {drafts[item.id] && <span className="dirty-dot" />}
+                    {sendingIds.has(item.id) && (
+                      <LoaderCircle size={12} className="spin" aria-label={t('Enviando')} />
+                    )}
+                    {!sendingIds.has(item.id) && (errors[item.id] || responses[item.id]) && (
+                      <span
+                        className={cn(
+                          'tab-result',
+                          (errors[item.id] || responses[item.id]?.status >= 400) && 'failed',
+                        )}
+                        title={
+                          errors[item.id]
+                            ? t('Falhou')
+                            : t('Status HTTP') + ' ' + responses[item.id].status
+                        }
+                        aria-label={
+                          errors[item.id]
+                            ? t('Falhou')
+                            : t('Status HTTP') + ' ' + responses[item.id].status
+                        }
+                      />
+                    )}
+                    {drafts[item.id] && (
+                      <span className="dirty-dot" title={t('Alterações pendentes')} />
+                    )}
                   </>,
                   { collection: c, saved },
                 )
@@ -3127,13 +3271,18 @@ function WorkspaceApp({
                   onChange={changeDraft}
                   onSave={save}
                   dirty={dirty}
-                  busy={busy && sendingId === request.id}
-                  onSend={() => {
-                    if (busy) toast.info(t('Aguarde a execução atual terminar.'));
-                    else void sendRequest();
-                  }}
-                  onCancel={cancelExecution}
+                  busy={sendingIds.has(request.id)}
+                  onSend={() => void sendRequest()}
+                  onCancel={() => manualExecutions.current.get(request.id)?.abort()}
                   response={responses[request.id]}
+                  onDiffChange={(patch) =>
+                    setResponses((current) => {
+                      const latest = current[request.id];
+                      return latest
+                        ? { ...current, [request.id]: { ...latest, ...patch } }
+                        : current;
+                    })
+                  }
                   error={errors[request.id]}
                   scriptResults={scriptResults[request.id]}
                   onSnippet={() => setSnippetOpen(true)}
@@ -3141,6 +3290,10 @@ function WorkspaceApp({
                   layout={requestLayout}
                   onLayoutChange={setRequestLayout}
                   requestShare={requestShare}
+                  preferences={editorPreferences}
+                  onPreferencesChange={(patch) =>
+                    setEditorPreferences((current) => ({ ...current, ...patch }))
+                  }
                   onRequestShareChange={setRequestShare}
                 />
               ) : (
@@ -3216,8 +3369,12 @@ function WorkspaceApp({
           <div hidden={view !== 'history'}>
             <HistoryView
               history={workspace.history}
+              accessTokens={historyAccessTokens}
               onOpen={openHistory}
-              onClear={() => setWorkspace((current) => ({ ...current, history: [] }))}
+              onClear={() => {
+                setHistoryAccessTokens(new Map());
+                setWorkspace((current) => ({ ...current, history: [] }));
+              }}
             />
           </div>
           <div hidden={view !== 'console'}>
@@ -3346,12 +3503,13 @@ function WorkspaceApp({
           <div hidden={view !== 'runner'}>
             <RunnerView
               workspace={workspace}
+              confirmExecution={setConfirmDialog}
               initialFolder={runnerFolder}
               drafts={drafts}
               onOpenRequest={openRequest}
               busy={busy}
-              setBusy={setBusy}
-              onCancel={cancelExecution}
+              setBusy={setRunnerBusy}
+              onCancel={cancelRunner}
               onResults={setLastRun}
             />
           </div>
@@ -3362,6 +3520,7 @@ function WorkspaceApp({
           <span className="statusbar-brand">
             <img src="/favicon.svg" width={12} height={12} alt="" /> Fedexe API
           </span>
+          {draftPending && <span>{t('Atualizando recuperação…')}</span>}
           {(storageError || saving) && (
             <>
               <span className="statusbar-separator" />
@@ -3376,7 +3535,9 @@ function WorkspaceApp({
           {busy ? (
             <span>
               <LoaderCircle size={12} className="spin" />
-              {' ' + t('Executando…')}
+              {' ' +
+                t('Executando…') +
+                (sendingIds.size ? ' ' + formatNumber(sendingIds.size) : '')}
             </span>
           ) : (
             lastRun && (
@@ -3851,6 +4012,9 @@ function WorkspaceApp({
           {' ' + t('No macOS, use ⌘ no lugar de Ctrl.')}
         </div>
       </Dialog>
+      {highlightsOpen && (
+        <ReleaseHighlights version={version} onClose={() => setHighlightsOpen(false)} />
+      )}
       <Dialog
         open={helpOpen}
         onOpenChange={setHelpOpen}
@@ -3895,7 +4059,17 @@ function WorkspaceApp({
             </div>
           </div>
         </div>
-        <div className="dialog-footer">
+        <div className="dialog-footer help-footer">
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setHelpOpen(false);
+              setHighlightsOpen(true);
+            }}
+          >
+            <Sparkles size={15} />
+            {t('Novidades')}
+          </Button>
           <Button
             variant="outline"
             onClick={() => {

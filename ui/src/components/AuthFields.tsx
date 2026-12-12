@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { native, updateOAuthSession } from '../lib/transport';
 import { t } from '../lib/i18n';
 import type { Auth, OAuthConfig } from '../lib/models';
+import { PasswordInput } from './PasswordInput';
 
 const authLabels = {
   inherit: 'Herdar da coleção',
@@ -73,19 +74,29 @@ export function AuthType({
 export function AuthFields({ auth, onChange }: { auth: Auth; onChange: (auth: Auth) => void }) {
   return (
     <>
-      {fieldsByType[auth.type].map((key) => (
-        <label className="field-label" key={key}>
-          {t(fieldLabels[key])}
-          <input
-            className="input mono"
-            autoComplete="off"
-            type={key === 'username' || key === 'key' ? 'text' : 'password'}
-            value={auth[key]}
-            onChange={(event) => onChange({ ...auth, [key]: event.target.value })}
+      {fieldsByType[auth.type].map((key) => {
+        const props = {
+          className: 'input mono',
+          autoComplete: 'off',
+          value: auth[key],
+          onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+            onChange({ ...auth, [key]: event.target.value }),
+        };
+        return key === 'username' || key === 'key' ? (
+          <label className="field-label" key={key}>
+            {t(fieldLabels[key])}
+            <input {...props} />
+          </label>
+        ) : (
+          <PasswordInput
+            key={key}
+            {...props}
+            label={t(fieldLabels[key])}
+            spellCheck={false}
             placeholder={key === 'token' ? '{{token}}' : undefined}
           />
-        </label>
-      ))}
+        );
+      })}
       {auth.type === 'oauth2' && auth.oauth && (
         <OAuthFields config={auth.oauth} onChange={(oauth) => onChange({ ...auth, oauth })} />
       )}
@@ -167,18 +178,23 @@ function OAuthFields({
       </label>
       {fields
         .filter((key) => key !== (pkce ? 'client_secret' : 'authorization_url'))
-        .map((key) => (
-          <label className="field-label" key={key}>
-            {t(oauthLabels[key])}
-            <input
-              className="input mono"
-              autoComplete="off"
-              value={config[key]}
-              type={key === 'client_secret' ? 'password' : 'text'}
-              onChange={(event) => onChange({ ...config, [key]: event.target.value })}
-            />
-          </label>
-        ))}
+        .map((key) => {
+          const props = {
+            className: 'input mono',
+            autoComplete: 'off',
+            value: config[key],
+            onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+              onChange({ ...config, [key]: event.target.value }),
+          };
+          return key === 'client_secret' ? (
+            <PasswordInput key={key} {...props} label={t(oauthLabels[key])} spellCheck={false} />
+          ) : (
+            <label className="field-label" key={key}>
+              {t(oauthLabels[key])}
+              <input {...props} />
+            </label>
+          );
+        })}
       {pkce && native && (
         <div className="flex flex-wrap gap-2">
           <button

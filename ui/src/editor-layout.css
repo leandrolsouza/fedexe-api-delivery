@@ -1,0 +1,612 @@
+/* Editor geometry follows the available workspace, including sidebar resizing. */
+.main-toolbar {
+  height: 40px;
+  min-height: 40px;
+  padding-inline: 18px;
+}
+.breadcrumbs {
+  gap: 7px;
+}
+.request-tabbar {
+  min-height: 38px;
+}
+.request-tab {
+  padding-right: 5px;
+}
+.request-tab > button:first-child {
+  padding: 10px 8px 10px 14px;
+  gap: 8px;
+}
+.request-tab:hover {
+  background: var(--hover);
+}
+.request-tab.active {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  font-weight: 550;
+}
+.request-tab.active::before {
+  height: 3px;
+}
+.request-tab .method-small {
+  font-size: 10px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  padding: 3px 5px;
+  border-radius: 4px;
+}
+.request-tab .tab-more,
+.request-tab .close-tab {
+  color: var(--muted);
+}
+.request-tab .close-tab:hover {
+  color: var(--red);
+}
+@media (hover: hover) {
+  .request-tab:not(:hover, :focus-within) .close-tab,
+  .request-tab:not(:hover, :focus-within) .tab-more:not([aria-expanded='true']) {
+    opacity: 0;
+  }
+}
+.request-tab .dirty-dot,
+.request-tab .tab-result {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.request-tab .dirty-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent);
+}
+.tab-result {
+  background: var(--green);
+}
+.tab-result.failed {
+  background: var(--red);
+}
+.environment-picker[data-color] {
+  --env: var(--accent);
+  background: color-mix(in srgb, var(--env) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--env) 38%, var(--border));
+}
+.environment-picker[data-color='green'] {
+  --env: var(--green);
+}
+.environment-picker[data-color='blue'] {
+  --env: var(--syntax-boolean);
+}
+.environment-picker[data-color='amber'] {
+  --env: var(--amber);
+}
+.environment-picker[data-color='red'] {
+  --env: var(--red);
+}
+.environment-picker[data-color] > svg {
+  color: var(--env);
+}
+.environment-picker[data-color] select {
+  font-weight: 550;
+  color: var(--heading);
+}
+.environment-picker option {
+  background: var(--surface);
+  color: var(--heading);
+}
+.environment-picker.is-protected {
+  box-shadow: inset 3px 0 var(--env);
+}
+.with-request-editor > .request-page {
+  padding: 14px 18px 10px;
+  container: editor / inline-size;
+}
+.request-page .request-heading {
+  margin-bottom: 12px;
+}
+.request-page .request-heading[hidden] {
+  display: none;
+}
+.request-page .request-heading-title {
+  gap: 10px;
+}
+.request-heading .request-type-icon {
+  width: 35px;
+  height: 36px;
+  flex: none;
+}
+.request-heading .request-name {
+  font-size: 18px;
+  height: 23px;
+  letter-spacing: -0.45px;
+}
+.request-heading .request-description {
+  font-size: 11px;
+  margin-top: 2px;
+}
+.request-page .request-command {
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.editor-fold {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+.editor-fold button {
+  width: 24px;
+  height: 32px;
+}
+.request-layout-switch > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.request-panes.layout-columns {
+  grid-template-columns: minmax(0, var(--request-share)) 12px minmax(0, var(--response-share));
+  grid-template-rows: minmax(0, 1fr);
+}
+.layout-columns .request-pane-divider {
+  cursor: col-resize;
+}
+.layout-columns .request-pane-divider::before {
+  width: 3px;
+  height: 34px;
+}
+.request-panes > .request-surface,
+.request-panes > .response-panel {
+  min-width: 0;
+}
+.request-panes .request-tabs-list {
+  min-width: 0;
+  overflow-x: auto;
+}
+.request-panes .request-tabs-list .tab-button {
+  flex: none;
+}
+.request-panes .request-tabs {
+  min-height: 36px;
+  gap: 16px;
+  padding-inline: 14px;
+}
+.request-panes .request-config {
+  padding: 14px;
+}
+.params-layout.without-tips {
+  grid-template-columns: minmax(0, 1fr);
+}
+.params-layout.without-tips .tip-card {
+  display: none;
+}
+.request-panes .response-heading {
+  height: auto;
+  min-height: 40px;
+  flex-wrap: wrap;
+  padding: 6px 14px;
+  gap: 6px;
+}
+.request-panes .response-toolbar {
+  gap: 4px 12px;
+  padding-inline: 14px;
+}
+.request-panes .response-tabs {
+  gap: 16px;
+}
+.request-panes .format-select {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.request-panes .response-code .cm-editor {
+  max-height: none;
+}
+.request-panes .response-empty {
+  padding: 12px;
+  min-height: min(100%, 220px);
+}
+.request-panes .response-art {
+  zoom: 0.72;
+}
+.layout-columns .request-tabs {
+  gap: 10px;
+  padding-inline: 12px;
+}
+.layout-columns .request-tabs-list {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.layout-columns .tab-button {
+  padding-block: 9px;
+}
+.layout-columns .request-config {
+  padding: 12px;
+}
+.layout-columns .section-heading {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.layout-columns .response-heading-left,
+.layout-columns .response-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.request-panes.layout-columns .response-indicator {
+  display: none;
+}
+.request-panes.layout-columns .auth-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.request-panes.layout-columns .network-settings > div {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.settings-tab-icon {
+  display: none;
+}
+.layout-columns .request-surface {
+  container: configuration / inline-size;
+}
+@container configuration (max-width:610px) {
+  .request-tabs .settings-tab-label {
+    display: none;
+  }
+  .request-tabs .settings-tab-icon {
+    display: block;
+  }
+  .layout-columns .request-tabs-list {
+    column-gap: 9px;
+  }
+}
+.layout-columns .response-toolbar {
+  padding-bottom: 4px;
+}
+.layout-columns .response-tabs {
+  gap: 12px;
+}
+.layout-columns .editor-bottom-note {
+  flex-wrap: wrap;
+}
+.layout-columns .test-rule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.layout-columns .test-rule .input {
+  min-width: 90px;
+  flex: 1;
+}
+.layout-columns .test-rule .test-rule-icon {
+  display: none;
+}
+@container editor (max-width: 690px) {
+  .request-command > .request-layout-switch {
+    display: none;
+  }
+  .request-layout-select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    width: 99px;
+    min-width: 0;
+    height: 35px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 11px;
+  }
+  .request-command > .url-bar {
+    flex-basis: 220px;
+  }
+  .request-heading .heading-actions kbd,
+  .request-heading .saved-status,
+  .request-heading .subtle-badge {
+    display: none;
+  }
+  .request-page .request-heading-title {
+    overflow: hidden;
+  }
+  .request-heading .request-name {
+    max-width: 100%;
+    font-size: 16px;
+  }
+  .request-heading .request-description {
+    max-width: 100%;
+  }
+  .request-heading .request-type-icon {
+    display: none;
+  }
+  .request-panes .response-toolbar {
+    padding-bottom: 4px;
+  }
+  .request-panes .response-heading-left {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .request-panes .response-indicator {
+    display: none;
+  }
+  .params-layout {
+    display: block;
+  }
+  .tip-card {
+    display: none;
+  }
+}
+@media (min-width: 960px) {
+  .app-shell:not(.compact)
+    :is(
+      .tree-request-main,
+      .tree-folder-main,
+      .sidebar-actions .button,
+      .request-tab > button:first-child,
+      .tab-button,
+      .heading-actions .button,
+      .section-heading h3,
+      .response-heading h3,
+      .dropdown-item,
+      .response-diff
+    ) {
+    font-size: 12px;
+  }
+  .app-shell:not(.compact)
+    :is(.table-input, .url-input, .response-code .cm-scroller, .request-config .input) {
+    font-size: 13px;
+  }
+  .app-shell:not(.compact)
+    :is(
+      .pair-heading,
+      .tab-count,
+      .section-heading > span,
+      .response-indicator,
+      .saved-status,
+      .response-status,
+      .format-select select,
+      .tip-card p,
+      .tip-card h4,
+      .add-row
+    ) {
+    font-size: 11px;
+  }
+}
+.app-shell .inline-icon:not(:disabled):hover {
+  color: var(--accent-text);
+  background: var(--hover);
+}
+.dropdown-content .dropdown-item {
+  font-size: 12px;
+  gap: 10px;
+  min-height: 32px;
+}
+.dropdown-content .dropdown-item > svg {
+  width: 15px;
+  height: 15px;
+}
+.dropdown-content .dropdown-item[data-disabled] {
+  opacity: 0.65;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+    .button,
+    .inline-icon,
+    .tab-button,
+    .request-tab,
+    .close-tab,
+    .tab-more,
+    .dropdown-item,
+    .request-layout-switch button,
+    .diff-filters button
+  ) {
+    transition:
+      background-color 140ms,
+      color 140ms,
+      border-color 140ms,
+      opacity 140ms;
+  }
+}
+* {
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+/* Keep comparison navigation and column labels in the same scroll container. */
+.response-content:has(.response-diff) {
+  display: flex;
+  flex-direction: column;
+}
+.response-content[hidden] {
+  display: none;
+}
+.response-content:has(.response-diff) > .response-toolbar {
+  flex: none;
+}
+.response-content:has(.response-diff) .response-tab-panel {
+  min-height: 95px;
+  flex: 1;
+}
+.response-diff {
+  padding: 8px 14px;
+}
+.response-content:has(.response-diff) .response-tab-panel {
+  container: diffPanel / size;
+}
+@container diffPanel (max-height: 205px) {
+  .diff-summary {
+    display: contents;
+  }
+  .diff-summary .diff-columns {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .diff-summary .diff-columns > div {
+    padding-block: 3px;
+    font-size: 10px;
+  }
+  .response-diff .diff-actions {
+    margin-bottom: 0;
+  }
+}
+.diff-actions {
+  margin-bottom: 4px;
+}
+.diff-expand,
+.diff-nav {
+  margin-left: auto;
+}
+.diff-summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+.diff-summary .diff-columns > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 5px 8px;
+}
+.diff-filters,
+.diff-nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.diff-filters {
+  flex-wrap: wrap;
+  overflow-x: auto;
+  padding: 4px 1px;
+}
+.diff-filters > button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px 7px;
+  background: var(--surface-muted);
+  font-size: 11px;
+}
+.diff-filters > button[aria-pressed='true'] {
+  border-color: currentColor;
+}
+.diff-filters > button:hover:not(:disabled) {
+  background: var(--hover);
+}
+.diff-filters > button:disabled {
+  opacity: 0.6;
+}
+.diff-filters .changed,
+.diff-path .changed {
+  color: var(--accent-text);
+}
+.diff-nav {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.diff-entry.current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.diff-entry mark {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 2px;
+  font-weight: 600;
+}
+.dialog-content.diff-dialog {
+  width: calc(var(--app-viewport-width) - 48px);
+  height: calc(var(--app-viewport-height) - 60px);
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+}
+.diff-dialog .dialog-heading {
+  margin-bottom: 6px;
+}
+.diff-dialog .dialog-heading p {
+  display: none;
+}
+.diff-dialog .response-diff {
+  padding: 0 4px;
+  font-size: 13px;
+}
+.diff-scroll {
+  overflow: auto;
+  min-height: 0;
+}
+@media (max-width: 959px) {
+  .app-shell
+    :is(
+      .request-tabs-list .tab-button,
+      .response-tabs .tab-button,
+      .tree-request-main,
+      .tree-folder-main,
+      .request-tab > button:first-child,
+      .request-panes .table-input,
+      .response-metric,
+      .response-status,
+      .format-select select
+    ) {
+    font-size: 10px;
+  }
+  .app-shell .request-page .request-name {
+    font-size: 16px;
+  }
+  .app-shell .request-panes .request-tabs-list {
+    gap: 11px;
+  }
+  .app-shell .request-panes .response-toolbar {
+    gap: 2px 8px;
+  }
+  .app-shell .request-panes .response-tabs {
+    gap: 12px;
+  }
+  .app-shell .request-panes .response-toolbar .tab-button {
+    padding-block: 8px;
+  }
+}
+.release-highlights .dialog-heading {
+  flex-direction: row;
+  margin-bottom: 14px;
+}
+.release-highlights .dialog-heading p {
+  color: var(--accent-text);
+  font-weight: 550;
+}
+.release-highlights ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.release-highlights li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  line-height: 1.5;
+  font-size: 13px;
+}
+.release-highlights li + li {
+  border-top: 1px solid var(--border);
+}
+.release-highlights li span {
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-radius: 9px;
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+.release-highlights .dialog-footer {
+  margin-top: 10px;
+}
+.help-footer {
+  flex-wrap: wrap;
+}

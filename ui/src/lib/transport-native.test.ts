@@ -7,7 +7,7 @@ import {
 } from './request-console';
 import { prepareCollection } from './collection-runner';
 import { createWorkspace, newRequest, type HttpResponse } from './models';
-import { clearSessionCookies, runCollection } from './transport';
+import { clearSessionCookies, runCollection, send, sendScriptRequest } from './transport';
 
 const { invoke } = vi.hoisted(() => ({
   invoke: vi.fn(async (): Promise<HttpResponse> => ({
@@ -63,6 +63,31 @@ it('usa a sessão da iteração nas etapas e nos scripts do runner desktop', asy
   ]);
   await clearSessionCookies();
   expect(invoke).toHaveBeenLastCalledWith('clear_session_cookies');
+});
+
+it('cancela somente o envio escolhido mesmo antes da confirmação nativa', async () => {
+  invoke.mockClear();
+  const first = new AbortController();
+  const second = new AbortController();
+  const request = { method: 'GET' as const, url: 'https://example.test', headers: {}, body: null };
+  const pending = send(request, first.signal);
+  const script = sendScriptRequest(request, second.signal);
+  const calls = invoke.mock.calls as unknown as [
+    string,
+    { executionId: string; started: { onmessage: () => void } },
+  ][];
+  const [, a] = calls[0];
+  const [, b] = calls[1];
+  expect(a.executionId).not.toBe(b.executionId);
+  first.abort();
+  expect(invoke).toHaveBeenCalledTimes(2);
+  b.started.onmessage();
+  a.started.onmessage();
+  expect(invoke).toHaveBeenCalledTimes(3);
+  expect(invoke).toHaveBeenLastCalledWith('cancel', { executionId: a.executionId });
+  await Promise.all([pending, script]);
+  second.abort();
+  expect(invoke).toHaveBeenCalledTimes(3);
 });
 
 it('agrupa scripts e tráfego HTTP por tentativa, mesmo para a mesma requisição', async () => {

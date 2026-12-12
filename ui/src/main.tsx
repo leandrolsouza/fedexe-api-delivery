@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { isFindShortcut } from './lib/keyboard';
 import './styles.css';
+import './editor-layout.css';
 
 if (isTauri()) {
   document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches

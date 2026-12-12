@@ -1,3 +1,4 @@
+import { guardExecution, type Confirmation } from '../lib/environment-protection';
 import {
   formatDate,
   formatNumber,
@@ -22,6 +23,7 @@ import {
   Clock3,
   Copy,
   Database,
+  Eye,
   FileJson2,
   Globe2,
   HardDrive,
@@ -232,7 +234,11 @@ export function EnvironmentsView({
               onClick={() => setSelected(env.id)}
             >
               <span className={cn('environment-icon', `env-${env.color}`)}>
-                <Globe2 size={17} />
+                {env.protected ? (
+                  <LockKeyhole size={17} aria-label={t('Ambiente protegido · {0}', env.name)} />
+                ) : (
+                  <Globe2 size={17} />
+                )}
               </span>
               <span>
                 <strong>{env.name}</strong>
@@ -330,6 +336,35 @@ export function EnvironmentsView({
               </div>
             </div>
             <div className="environment-editor-body">
+              <div className="environment-options">
+                <label>
+                  {t('Cor do ambiente')}
+                  <select
+                    value={environment.color}
+                    onChange={(event) => update({ color: event.target.value })}
+                  >
+                    <option value="green">{t('Verde')}</option>
+                    <option value="blue">{t('Azul')}</option>
+                    <option value="purple">{t('Violeta')}</option>
+                    <option value="amber">{t('Âmbar')}</option>
+                    <option value="red">{t('Vermelho')}</option>
+                  </select>
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!!environment.protected}
+                    onChange={(event) => update({ protected: event.target.checked })}
+                  />
+                  <LockKeyhole size={13} />
+                  {t('Proteger ambiente')}
+                </label>
+                <p>
+                  {t(
+                    'Pedir confirmação para escritas, scripts, execuções de coleções e testes de carga.',
+                  )}
+                </p>
+              </div>
               <PairEditor
                 focusVariable={
                   variableTarget?.environmentId === environment.id ? variableTarget : undefined
@@ -543,6 +578,7 @@ export function RunnerView({
   drafts,
   onOpenRequest,
   initialFolder,
+  confirmExecution,
   busy,
   setBusy,
   onCancel,
@@ -550,6 +586,7 @@ export function RunnerView({
 }: {
   workspace: Workspace;
   initialFolder?: RunnerFolder;
+  confirmExecution: (dialog: Confirmation) => void;
   drafts: Record<string, RequestItem>;
   onOpenRequest: (collectionId: string, requestId: string) => void;
   busy: boolean;
@@ -1103,7 +1140,14 @@ export function RunnerView({
           {!loadMode && (
             <div className="runner-start">
               <Button
-                onClick={run}
+                onClick={() =>
+                  guardExecution(
+                    environment,
+                    { kind: 'runner', steps: plannedSteps, collectionName: collection?.name ?? '' },
+                    confirmExecution,
+                    run,
+                  )
+                }
                 disabled={busy || !chosen.length || !environment || !validOptions}
               >
                 <Play size={15} fill="currentColor" />
@@ -1126,6 +1170,7 @@ export function RunnerView({
         {loadMode && (
           <section className="surface load-panel">
             <LoadRunner
+              confirmExecution={confirmExecution}
               onOpenRequest={onOpenRequest}
               requestPicker={scope === 'folder' && folder ? requestPreview : undefined}
               exportRequestIds={
@@ -1567,16 +1612,20 @@ export function RunnerView({
 
 export function HistoryView({
   history,
+  accessTokens,
   onOpen,
   onClear,
 }: {
   history: HistoryItem[];
+  accessTokens: ReadonlyMap<string, string>;
   onOpen: (item: HistoryItem) => void;
   onClear: () => void;
 }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [confirm, setConfirm] = useState(false);
+  const [tokenRowId, setTokenRowId] = useState<string>();
+  const selectedToken = tokenRowId ? accessTokens.get(tokenRowId) : undefined;
   const rows = history.filter(
     (row) =>
       `${row.name} ${row.url} ${row.method}`.toLowerCase().includes(search.toLowerCase()) &&
@@ -1668,42 +1717,57 @@ export function HistoryView({
         </div>
         {rows.length ? (
           <div className="history-table">
-            <div className="history-row history-table-heading">
-              <span>{t('REQUISIÇÃO')}</span>
-              <span>STATUS</span>
-              <span>{t('TEMPO')}</span>
-              <span>{t('QUANDO')}</span>
-              <span />
+            <div className="history-entry">
+              <div className="history-row history-table-heading">
+                <span>{t('REQUISIÇÃO')}</span>
+                <span>STATUS</span>
+                <span>{t('TEMPO')}</span>
+                <span>{t('QUANDO')}</span>
+                <span />
+              </div>
             </div>
             {rows.map((row) => (
-              <button className="history-row" key={row.id} onClick={() => onOpen(row)}>
-                <span className="history-request">
-                  <MethodBadge method={row.method} small />
-                  <span>
-                    <strong>{row.name}</strong>
-                    <code>{row.url}</code>
+              <div className="history-entry" key={row.id}>
+                <button className="history-row" onClick={() => onOpen(row)}>
+                  <span className="history-request">
+                    <MethodBadge method={row.method} small />
+                    <span>
+                      <strong>{row.name}</strong>
+                      <code>{row.url}</code>
+                    </span>
                   </span>
-                </span>
-                <span
-                  className={cn(
-                    'history-status',
-                    row.status !== null && row.status < 400 ? 'good' : 'bad',
-                  )}
-                >
-                  <span className="status-dot" />
-                  {row.status || t('Erro de rede')}
-                </span>
-                <span className="mono">{formatNumber(row.duration)} ms</span>
-                <span>
-                  {formatDate(row.date, {
-                    day: '2-digit',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
-                <ArrowUpRight size={16} />
-              </button>
+                  <span
+                    className={cn(
+                      'history-status',
+                      row.status !== null && row.status < 400 ? 'good' : 'bad',
+                    )}
+                  >
+                    <span className="status-dot" />
+                    {row.status || t('Erro de rede')}
+                  </span>
+                  <span className="mono">{formatNumber(row.duration)} ms</span>
+                  <span>
+                    {formatDate(row.date, {
+                      day: '2-digit',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                  <ArrowUpRight size={16} />
+                </button>
+                {accessTokens.has(row.id) && (
+                  <button
+                    type="button"
+                    className="inline-icon"
+                    aria-label={t('Mostrar token de acesso de {0}', row.name)}
+                    title={t('Mostrar token de acesso')}
+                    onClick={() => setTokenRowId(row.id)}
+                  >
+                    <Eye size={15} />
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         ) : (
@@ -1723,11 +1787,27 @@ export function HistoryView({
             </p>
             <span className="privacy-note">
               <LockKeyhole size={12} />
-              {' ' + t('Apenas metadados. Corpos e credenciais não entram no histórico.')}
+              {' ' + t('Os tokens recebidos ficam disponíveis até o fim da sessão do workspace.')}
             </span>
           </div>
         )}
       </section>
+      <Dialog
+        open={!!selectedToken}
+        onOpenChange={(open) => {
+          if (!open) setTokenRowId(undefined);
+        }}
+        title={t('Token de acesso')}
+        description={t('Os tokens recebidos ficam disponíveis até o fim da sessão do workspace.')}
+      >
+        <input
+          aria-label={t('Token de acesso')}
+          className="input mono w-full"
+          value={selectedToken ?? ''}
+          readOnly
+          spellCheck={false}
+        />
+      </Dialog>
       <Dialog
         open={confirm}
         onOpenChange={setConfirm}

@@ -5,6 +5,8 @@ mod credentials;
 #[cfg(windows)]
 mod desktop;
 #[cfg(windows)]
+mod drafts;
+#[cfg(windows)]
 mod drive;
 mod local_ai;
 #[cfg(windows)]
@@ -42,27 +44,75 @@ fn show_main_window(
 struct App {
     client: http::Clients,
     runner_cookies: Mutex<Arc<http::CookieSession>>,
-    active: Mutex<Option<oneshot::Sender<()>>>,
+    active: Mutex<Executions>,
     bodies: Mutex<HashMap<String, Arc<Mutex<File>>>>,
     next_body: AtomicU64,
+}
+
+#[derive(Default)]
+struct Executions {
+    // None identifies the exclusive runner. Keep cancelled slots until work exits.
+    slots: HashMap<Option<String>, Option<oneshot::Sender<()>>>,
+}
+
+impl Executions {
+    fn start(&mut self, id: Option<String>) -> Result<oneshot::Receiver<()>, String> {
+        if self.slots.contains_key(&id)
+            || self.slots.contains_key(&None)
+            || (id.is_none() && !self.slots.is_empty())
+        {
+            return Err("Já existe uma execução ativa.".into());
+        }
+        let (sender, receiver) = oneshot::channel();
+        self.slots.insert(id, Some(sender));
+        Ok(receiver)
+    }
+
+    fn cancel(&mut self, id: Option<String>) {
+        if let Some(sender) = self.slots.get_mut(&id).and_then(Option::take) {
+            let _ = sender.send(());
+        }
+    }
+}
+
+#[cfg(test)]
+mod execution_tests {
+    use super::Executions;
+    use tokio::sync::oneshot::error::TryRecvError;
+
+    #[test]
+    fn cancellation_is_scoped_and_runner_remains_exclusive() {
+        let mut active = Executions::default();
+        let a = Some(String::from("a"));
+        let b = Some(String::from("b"));
+        let mut first = active.start(a.clone()).unwrap();
+        let mut second = active.start(b.clone()).unwrap();
+        assert!(active.start(None).is_err());
+        active.cancel(a.clone());
+        active.cancel(a.clone());
+        assert_eq!(first.try_recv(), Ok(()));
+        assert_eq!(second.try_recv(), Err(TryRecvError::Empty));
+        assert!(active.start(a.clone()).is_err());
+        active.slots.remove(&a);
+        assert!(active.start(None).is_err());
+        active.slots.remove(&b);
+        let mut runner = active.start(None).unwrap();
+        assert!(active.start(b).is_err());
+        active.cancel(None);
+        assert_eq!(runner.try_recv(), Ok(()));
+    }
 }
 
 impl App {
     async fn execute<T, F: Future<Output = Result<T, String>>>(
         &self,
+        id: Option<String>,
         work: impl FnOnce(oneshot::Receiver<()>) -> F,
     ) -> Result<T, String> {
-        let (sender, receiver) = oneshot::channel();
-        {
-            let mut active = self.active.lock().unwrap();
-            if active.is_some() {
-                return Err("Já existe uma execução ativa.".into());
-            }
-            *active = Some(sender);
-        }
+        let receiver = self.active.lock().unwrap().start(id.clone())?;
 
         let result = work(receiver).await;
-        *self.active.lock().unwrap() = None;
+        self.active.lock().unwrap().slots.remove(&id);
         result
     }
 }
@@ -80,13 +130,19 @@ struct RunnerStep {
 async fn send(
     app: State<'_, App>,
     request: Request,
+    execution_id: Option<String>,
+    started: tauri::ipc::Channel<()>,
     runner_step: Option<RunnerStep>,
     use_runner_cookies: Option<bool>,
     hide_response_details: Option<bool>,
     console: tauri::ipc::Channel<http::console::Entry>,
 ) -> Result<Response, String> {
+    let manual = execution_id.is_some();
     let mut response = app
-        .execute(|receiver| {
+        .execute(execution_id, |receiver| {
+            if manual {
+                let _ = started.send(());
+            }
             http::console::observe(
                 move |entry| {
                     let _ = console.send(entry);
@@ -255,7 +311,7 @@ async fn run(
     progress: tauri::ipc::Channel<serde_json::Value>,
     console: tauri::ipc::Channel<http::console::Entry>,
 ) -> Result<Run, String> {
-    app.execute(|receiver| {
+    app.execute(None, |receiver| {
         http::console::observe(
             move |entry| {
                 let _ = console.send(entry);
@@ -277,7 +333,7 @@ async fn run_load(
     options: http::load::Options,
     progress: tauri::ipc::Channel<http::load::Metrics>,
 ) -> Result<http::load::Report, String> {
-    app.execute(|receiver| {
+    app.execute(None, |receiver| {
         http::load::run(&app.client, collection, options, receiver, move |metrics| {
             let _ = progress.send(metrics);
         })
@@ -286,12 +342,8 @@ async fn run_load(
 }
 
 #[tauri::command]
-fn cancel(app: State<'_, App>) {
-    // Keep the slot occupied until the running future exits.
-    if let Some(sender) = app.active.lock().unwrap().as_mut() {
-        let (replacement, _) = oneshot::channel();
-        let _ = std::mem::replace(sender, replacement).send(());
-    }
+fn cancel(app: State<'_, App>, execution_id: Option<String>) {
+    app.active.lock().unwrap().cancel(execution_id);
 }
 
 #[cfg(windows)]
@@ -403,7 +455,7 @@ fn main() {
         .manage(App {
             client,
             runner_cookies: Mutex::default(),
-            active: Mutex::new(None),
+            active: Mutex::default(),
             bodies: Mutex::new(HashMap::new()),
             next_body: AtomicU64::new(0),
         })
@@ -423,6 +475,10 @@ fn main() {
             check_backup_attachments,
             local_ai::ai_list_models,
             local_ai::ai_test_model,
+            #[cfg(windows)]
+            drafts::load_drafts,
+            #[cfg(windows)]
+            drafts::save_drafts,
             workspace::load_workspace,
             workspace::save_workspace,
             workspace::list_workspaces,

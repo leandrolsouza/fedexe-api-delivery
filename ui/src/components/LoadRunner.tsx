@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { guardExecution, type Confirmation } from '../lib/environment-protection';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, CheckCircle2, CircleAlert, Download, Play, Square } from 'lucide-react';
 import { prepareCollection } from '../lib/collection-runner';
@@ -55,6 +56,7 @@ type Props = {
   requests: RequestItem[];
   defaults: RequestDefaults;
   busy: boolean;
+  confirmExecution: (dialog: Confirmation) => void;
   setBusy: (busy: boolean) => void;
   onCancel: () => void;
   onOpenRequest: (collectionId: string, requestId: string) => void;
@@ -71,6 +73,7 @@ export function LoadRunner({
   requests,
   defaults,
   busy,
+  confirmExecution,
   setBusy,
   onCancel,
   onOpenRequest,
@@ -163,8 +166,21 @@ export function LoadRunner({
     phased &&
     (options.base_vus >= options.vus ||
       options.duration_seconds - options.phase_seconds < (profile === 'spike' ? 2 : 1));
-  async function execute(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    guardExecution(
+      environment,
+      {
+        kind: 'load',
+        users: options.vus,
+        seconds: options.duration_seconds,
+        collectionName: collection?.name ?? '',
+      },
+      confirmExecution,
+      execute,
+    );
+  }
+  async function execute() {
     if (
       !native ||
       !collection ||
@@ -264,7 +280,7 @@ export function LoadRunner({
           )
         )}
       </header>
-      <form onSubmit={execute} className="runner-fields" hidden={showResults}>
+      <form onSubmit={submit} className="runner-fields" hidden={showResults}>
         <label className="field-label">
           {t('Perfil de carga')}
           <select

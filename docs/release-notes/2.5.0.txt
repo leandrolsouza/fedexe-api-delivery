@@ -1,0 +1,5 @@
+Envie requisições em paralelo em várias abas e cancele cada envio separadamente. Marque ambientes sensíveis como protegidos para confirmar operações de escrita antes do envio.
+
+Compare respostas JSON lado a lado, fixe uma referência, filtre alterações e navegue entre diferenças. Copie valores ou caminhos da resposta e reutilize campos no seu fluxo de trabalho.
+
+Recupere rascunhos de requisições ao reabrir o app. Ajuste o editor com painéis redimensionáveis lado a lado, cabeçalho recolhível e indicadores mais claros nas abas e nos ambientes.
